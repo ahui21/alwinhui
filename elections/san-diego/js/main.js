@@ -16,7 +16,7 @@ export const PAGES = [
     kick: 'San Diego · Candidate breakdown', title: 'Which candidates beat their party, and how the rules pick the winners',
     dek: 'Thirty years of legislative, congressional and local candidates measured against their party\'s baseline, then the runoffs, lockouts and money that shape who gets elected.' },
   { id: 'methods', nav: 'Methodology and Sources', short: 'Methods', chapters: ['methods'],
-    kick: 'San Diego · Methodology and sources', title: 'How every number was built and checked',
+    kick: 'San Diego · Methodology and sources', title: 'Sources, methods and checks',
     dek: 'Where the results come from, how precinct votes were placed on neighborhoods, and the checks every figure passed against the certified count.' },
 ];
 const CH = {
@@ -27,7 +27,7 @@ const CH = {
   closing: { nav: 'For the next campaigns', mod: './closing.js', h: 900 }, methods: { nav: 'Methods', mod: './methods.js', h: 2050 },
 };
 // Anchors inside a chapter (findings and closing link to these): the chapter that has to render before the jump lands.
-const IN = { 'f-hero': 'map', 'f-gov50': 'map', 'f-swing': 'map', 'f-late': 'y2026', 'f-gov': 'y2026', 'f-southbay': 'y2026', 'f-tracts': 'voters', 'f-upwell': 'measures',
+const IN = { hx: 'map', 'f-hero': 'map', 'f-gov50': 'map', 'f-swing': 'map', 'f-late': 'y2026', 'f-gov': 'y2026', 'f-southbay': 'y2026', 'f-tracts': 'voters', 'f-upwell': 'measures',
   'f-war': 'candidates', 'f-gap': 'candidates', dCards: 'candidates', 'f-book': 'rules', 'f-lookup': 'rules', 'f-lockout': 'rules', 'f-money': 'rules' };
 const pageOf = id => { const c = IN[id] || id; return PAGES.find(p => p.chapters.includes(c)) || null };
 const PAGE = PAGES.find(p => p.id === document.body.dataset.page) || PAGES[0];
@@ -45,6 +45,7 @@ function shell() {
   const chs = PAGE.chapters;
   if (chs.length > 1) $('#chapnav').innerHTML = `<span>On this page</span>` + chs.map(c => `<a href="#${c}">${esc(CH[c].nav)}</a>`).join('');
   else $('#chapnav').remove();
+  $('#pagenav [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }); // phones: the current tab in view
   $('#chapters').innerHTML = chs.map(c => `<section class="ch band pending" id="${c}" aria-label="${esc(CH[c].nav)}" style="--h:${CH[c].h}"><div class="wrap"><p class="note">Loading…</p></div></section>`).join('');
   const prev = PAGES[i - 1], next = PAGES[i + 1];
   $('#pager').innerHTML = (prev ? `<a class="pg prev" href="../${prev.id}/"><small>← Previous</small><b>${esc(prev.nav)}</b></a>` : `<a class="pg prev" href="../../"><small>← All elections</small><b>Elections home</b></a>`)
@@ -55,7 +56,7 @@ function shell() {
 function moreFigs(el) {
   const fs = $$('figure.more', el); if (!fs.length) return;
   const d = document.createElement('details'); d.className = 'more-figs';
-  d.innerHTML = `<summary>More from this chapter (${fs.length} chart${fs.length > 1 ? 's' : ''})</summary><div class="cols"></div>`;
+  d.innerHTML = `<summary>More charts on this topic (${fs.length})</summary><div class="cols"></div>`;
   fs.forEach(f => d.lastChild.appendChild(f)); el.appendChild(d);
 }
 
@@ -84,7 +85,7 @@ async function main() {
     if (!done.has(id)) done.set(id, (async () => {
       const sec = $('#' + id), el = $('.wrap', sec); busy++;
       try { const m = await import(CH[id].mod); el.innerHTML = ''; await m.default(el, ctx); moreFigs(el); fixLinks(el) }
-      catch (e) { console.error(id, e); el.innerHTML = `<p class="err">This chapter could not load (${esc(e.message)}).</p>` }
+      catch (e) { console.error(id, e); el.innerHTML = `<p class="err">This section could not load (${esc(e.message)}).</p>` }
       sec.classList.remove('pending'); if (!--busy) $('#loadbar').textContent = ''; land();
     })());
     return done.get(id);

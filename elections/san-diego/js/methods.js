@@ -40,7 +40,7 @@ export default async function (el, ctx) {
   <div class="kick">Methods and sources</div>
   <h2>Every number starts from the certified count and is checked back against it</h2>
   <div class="methods">
-  <p>This atlas is built from official results, not polls or estimates. Where a figure is a model (Wins Above Replacement, ratings, ecological flows), the method is stated beside it and below.</p>
+  <p>These pages are built from official results, not polls or estimates. Where a figure is a model (Wins Above Replacement, ratings, ecological flows), the method is stated beside it and below.</p>
 
   <h3>Sources</h3>
   <ul>
@@ -49,7 +49,7 @@ export default async function (el, ctx) {
     <li><b>California Secretary of State.</b> Statements of vote, used as the certified reference for county totals (files linked in the table below).</li>
     <li><b>U.S. Census Bureau.</b> 2020 block and tract boundaries and population (<a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">TIGER/Line</a>), tract relationship files, American Community Survey 5-year estimates and citizen voting-age population.</li>
     <li><b>SANDAG and the City and County of San Diego.</b> Community plan areas, subregional areas, election precincts for November 2026, council districts.</li>
-    <li><b>Algara &amp; Amlani, county election returns 1872–2020</b> (<a href="https://doi.org/10.7910/DVN/DGUMFI">Harvard Dataverse</a>). San Diego County totals for president 1976–1992 and governor 1978–1994, the years before precinct records exist. Where we hold the certified figure (president 1996–2020, governor 1998–2018) the dataset matches it exactly in 12 of 13 elections (2016 president is a pre-certification count); the atlas uses the certified figure wherever it has one. Every pre-1996 San Diego figure used here (president 1976–1992, governor 1978–1994) was also read from the Secretary of State's Statement of Vote for that year (scans at the Internet Archive for 1976–1988, e.g. <a href="https://archive.org/details/statementofvote1976cali">1976</a>; <a href="https://elections.cdn.sos.ca.gov/sov/1990-general/governor.pdf">1990</a> onward from the Secretary of State) and matches exactly.</li>
+    <li><b>Algara &amp; Amlani, county election returns 1872–2020</b> (<a href="https://doi.org/10.7910/DVN/DGUMFI">Harvard Dataverse</a>). San Diego County totals for president 1976–1992 and governor 1978–1994, the years before precinct records exist. Where we hold the certified figure (president 1996–2020, governor 1998–2018) the dataset matches it exactly in 12 of 13 elections (2016 president is a pre-certification count); these pages use the certified figure wherever it has one. Every pre-1996 San Diego figure used here (president 1976–1992, governor 1978–1994) was also read from the Secretary of State's Statement of Vote for that year (scans at the Internet Archive for 1976–1988, e.g. <a href="https://archive.org/details/statementofvote1976cali">1976</a>; <a href="https://elections.cdn.sos.ca.gov/sov/1990-general/governor.pdf">1990</a> onward from the Secretary of State) and matches exactly.</li>
     <li><b>Federal Election Commission.</b> <a href="https://www.fec.gov/data/">Candidate receipts</a> and spending for House races.</li>
   </ul>
 
@@ -70,21 +70,21 @@ export default async function (el, ctx) {
     <li><b>Margin</b>: Republican share minus Democratic share of the two-party vote, in points: (Republican votes − Democratic votes) ÷ (Republican votes + Democratic votes) × 100. R+5 means a 5-point Republican lead; D+5 a Democratic lead. Charts put Republican margins up or to the right.</li>
     <li><b>Neighborhood counts</b>: charts show only neighborhoods with enough votes for that measure, so counts vary by chart (the number is in each caption).</li>
     <li><b>Shift</b>: change in margin between two elections. "Relative" shift subtracts the county's own shift over the same span.</li>
-    <li><b>Primary leader and runoffs</b>: the Rules of the game chapter compares each two-finalist primary with its November result. ${ex ? `${ex} school and college board pairs are left out because the electorate changed between rounds (San Diego Unified and San Diego Community College District board seats nominated by trustee sub-district in the primary and elected district-wide in November); one also lacks a matched finalist.` : ''}</li>
+    <li><b>Primary leader and runoffs</b>: the Rules of the game section (Candidate Breakdown page) compares each two-finalist primary with its November result. ${ex ? `${ex} school and college board pairs are left out because the electorate changed between rounds (San Diego Unified and San Diego Community College District board seats nominated by trustee sub-district in the primary and elected district-wide in November); one also lacks a matched finalist.` : ''}</li>
     <li><b>Turnout</b>: ballots cast ÷ registered voters × 100: the Secretary of State's close-of-registration count where it exists, otherwise the Registrar's count for that election (2,034,153 for November 2026; the October 31 close-of-registration report shows 2,035,744; both give 62.0%).</li>
-    <li><b>Wins Above Replacement</b>: how many races a candidate won that a generic candidate of the same party would have lost, given how the same precincts voted for the top of the ticket. Defined fully in the Candidates chapter.</li>
-    <li><b>Measure axis</b>: a principal components analysis of neighborhood yes shares on the ballot measures of ${g('measures.pca_first_year', 2008)}–${g('measures.pca_last_year', 2026)} (earlier precinct files place too few votes directly to include). The first axis is the left-right one the Ballot measures chapter describes.</li>
+    <li><b>Wins Above Replacement</b>: how many races a candidate won that a generic candidate of the same party would have lost, given how the same precincts voted for the top of the ticket. Defined fully on the Candidate Breakdown page.</li>
+    <li><b>Measure axis</b>: a principal components analysis of neighborhood yes shares on the ballot measures of ${g('measures.pca_first_year', 2008)}–${g('measures.pca_last_year', 2026)} (earlier precinct files place too few votes directly to include). The first axis is the left-right one the Ballot measures section (Geographical Breakdown page) describes.</li>
     <li><b>Coalition lean</b>: for nonpartisan offices, how closely a winner's neighborhood-by-neighborhood vote tracks the Democratic top-of-ticket vote. It describes a coalition, not anyone's party registration.</li>
   </ul>
 
-  <h3>Caveats by chapter</h3>
+  <h3>Caveats by section</h3>
   ${Object.entries(metas).map(([k, m]) => `<details><summary><b>${esc(names[k])}</b> (${(m.notes || []).map(plain).filter(Boolean).length} notes)</summary><ul>${(m.notes || []).map(plain).filter(Boolean).map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`).join('')}
 
   <h3>How to cite</h3>
-  <p>San Diego Election Atlas: thirty years of certified San Diego County election results by neighborhood. Version of December 3, 2026.</p>
+  <p>Alwin Hui, “San Diego elections: fifty years of certified results by neighborhood,” alwinhui.com/elections. Version of December 4, 2026.</p>
 
   <h3>Changes</h3>
-  <ul><li>December 3, 2026: first public version.</li><li>December 3, 2026 (update): every governor's race since 1978 and every presidential race since 1976 at county level; governor results by neighborhood for all eight races since 1998.</li></ul>
+  <ul><li>December 3, 2026: first public version.</li><li>December 3, 2026 (update): every governor's race since 1978 and every presidential race since 1976 at county level; governor results by neighborhood for all eight races since 1998.</li><li>December 4, 2026: moved to alwinhui.com/elections as five pages; the history map now covers every president and governor race since 1976, with an office toggle, play button and shift view.</li></ul>
 
   <h3>Reproducibility</h3>
   <p>Every chart is generated by a script that ends with assertions: county totals against certified references, coverage thresholds, and recomputation of derived figures. Figures in the text are read from the same data files the charts use.</p>

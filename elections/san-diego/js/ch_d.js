@@ -83,7 +83,7 @@ export default async function (el, ctx) {
   <div class="kick">Candidates</div>
   <h2>Since 2018 legislative candidates have typically run within ${Math.ceil(max18)} points of their party's top of the ticket</h2>
   <div class="lede"><p>In San Diego's House, State Senate and Assembly races, the candidate has mattered less since 2018 than in most earlier years. The typical gap between a candidate and the top of the ticket in the same precincts was ${r02.rms.toFixed(1)} points in 2002 and ${pre18.rms.toFixed(1)} in ${pre18.y}; in every election since 2018 it has been under ${Math.ceil(max18)} (${since18.map(r => r.y + ': ' + r.rms.toFixed(1)).join(', ')}). A Democrat running for the Assembly in 2026 got almost exactly the share the statewide ticket gave Democrats in the same precincts. Twenty years ago candidates ran several points ahead of or behind their ticket, and a few won seats where their party's presidential nominee or statewide ticket lost. ${names(upTop)} did it most often (${upMax} times${upTop.length > 1 ? ' each' : ''}), and ${esc(lead.name)} leads the county in wins above replacement${leadSpan.length > 1 ? ', under two party labels' : ''}.</p>
-  <p>Local offices are nonpartisan, so the chapter measures them differently: which voters a winner's coalition draws on, how often the incumbent holds the seat, how crowded the field is, and how close the count came. Seats on the City Council and the Board of Supervisors have changed hands between opposite coalitions several times since 2005, and ${bbV.filter(b => b.margin_votes === cv.margin_votes).length} local races since 1996 were decided by ${cv.margin_votes} votes; one ended in a tie.</p></div>
+  <p>Local offices are nonpartisan, so this page measures them differently: which voters a winner's coalition draws on, how often the incumbent holds the seat, how crowded the field is, and how close the count came. Seats on the City Council and the Board of Supervisors have changed hands between opposite coalitions several times since 2005, and ${bbV.filter(b => b.margin_votes === cv.margin_votes).length} local races since 1996 were decided by ${cv.margin_votes} votes; one ended in a tie.</p></div>
 
   <div class="cols">
     <figure class="span2" id="f-war"><figcaption><h3>${esc(lead.name)} has the most wins above a generic candidate</h3>
@@ -114,7 +114,7 @@ export default async function (el, ctx) {
 
     <figure class="more"><figcaption><h3>Every 2026 Democrat ran close to the governor's vote</h3><p>All ${PA.length} Democratic legislative and House candidates ran within ${d3.max(PA, p => Math.abs(p.vs_gov26)).toFixed(1)} points of the 2026 governor in the same precincts. Each row: the candidate's 2026 margin minus the district's lean. Open dot: measured against 2024 president. Filled dot: against the 2026 governor.</p></figcaption>
       <div class="fig" id="dPark"></div>
-      <p class="note">Two-party margins, San Diego County portions. Against 2024 president the same candidates look ${d3.min(PA, p => p.vs_pres24).toFixed(1)} to ${d3.max(PA, p => p.vs_pres24).toFixed(1)} points stronger: the choice of baseline matters more than the candidate. Nonpartisan seats (supervisor, council) are left out because no party baseline applies. How each district's lean moved from 2024 to 2026 is in <a href="#f-southbay">the 2026 chapter</a>.</p></figure>
+      <p class="note">Two-party margins, San Diego County portions. Against 2024 president the same candidates look ${d3.min(PA, p => p.vs_pres24).toFixed(1)} to ${d3.max(PA, p => p.vs_pres24).toFixed(1)} points stronger: the choice of baseline matters more than the candidate. Nonpartisan seats (supervisor, council) are left out because no party baseline applies. How each district's lean moved from 2024 to 2026 is in <a href="#f-southbay">the 2026 page</a>.</p></figure>
 
     <figure class="span2"><figcaption><h3>The mayor's office and supervisor seats have swung between opposite coalitions</h3><p>Each bar is a winner, from the election that decided the seat to the next one, colored by the winner's coalition lean. Hover or tap any bar for the name and result.</p></figcaption>
       <style>@media(max-width:599px){#dSeats{display:none}}@media(min-width:600px){#dSeatsList{display:none}}</style>
@@ -250,9 +250,9 @@ export default async function (el, ctx) {
         .attr('fill', r => leanColor(r.coalition_lean)).attr('stroke', r => r.coalition_lean == null ? 'var(--axis)' : 'none').attr('stroke-width', 0.6).attr('pointer-events', 'none');
       g.append('rect').attr('x', r => x(r.x0) - 2).attr('y', y0).attr('width', r => Math.max(6, x(r.x1) - x(r.x0) + 2)).attr('height', rh).attr('fill', 'transparent')
         .on('mousemove click', (ev, r) => seatTip(ev, r)).on('mouseleave', hideTip);
-      g.filter(r => r.incumbent).append('circle').attr('cx', r => x(r.x0) + 6).attr('cy', y0 + rh / 2).attr('r', 2.6).attr('fill', 'var(--ink)').attr('stroke', 'var(--surface)').attr('stroke-width', 1).attr('pointer-events', 'none');
+      g.filter(r => r.incumbent).append('circle').attr('cx', r => x(r.x0) + 6).attr('cy', y0 + rh / 2).attr('r', 2.6).attr('fill', r => r.coalition_lean != null && Math.abs(r.coalition_lean) > 0.55 ? '#fff' : '#111').attr('stroke', 'none').attr('stroke-width', 1).attr('pointer-events', 'none');
       g.append('text').attr('x', r => x(r.x0) + (r.incumbent ? 12 : 4)).attr('y', y0 + rh / 2 + 4).style('font-size', '12px').attr('pointer-events', 'none')
-        .style('fill', r => r.coalition_lean != null && Math.abs(r.coalition_lean) > 0.55 ? '#fff' : 'var(--ink)').text(r => surname(r.winner))
+        .style('fill', r => r.coalition_lean != null && Math.abs(r.coalition_lean) > 0.55 ? '#fff' : r.coalition_lean == null ? 'var(--ink)' : '#111') // data fills are pale in both themes, so dark text, not --ink.text(r => surname(r.winner))
         .each(function (r) { const room = x(r.x1) - x(r.x0) - (r.incumbent ? 14 : 6); if (this.getComputedTextLength() > room) d3.select(this).remove() });
     });
   }, { height: 24 + SEATS.length * 26 + 16 + 6 });
@@ -276,7 +276,7 @@ export default async function (el, ctx) {
   ] });
 
   // ---------- 5b. field diversity
-  const FK = [['council', 'City council', 'var(--ink)', true], ['mayor', 'Mayor', 'var(--ink2)'], ['school', 'School boards', 'var(--muted)'], ['special_district', 'Special districts', 'var(--axis)']]; // supervisor contests reach 5 in only one year, so no line to draw
+  const FK = [['council', 'City council', 'var(--ink)', true], ['mayor', 'Mayor', 'var(--ink2)'], ['school', 'School boards', 'var(--muted)'], ['special_district', innerWidth < 520 ? 'Special dist.' : 'Special districts', 'var(--axis)']]; // supervisor contests reach 5 in only one year, so no line to draw
   lines('#dField', { height: 340, labelEnds: true, yLabel: 'Median effective candidates per contest', yDomain: [1, 5], xTicks: [1996, 2000, 2004, 2008, 2012, 2016, 2020, 2024], yFmt: v => v.toFixed(1),
     series: FK.map(([k, label, color, emph]) => ({ id: k, label, color, emph: emph || undefined, width: emph ? 2.8 : 1.4, dots: !!emph, values: FD.filter(f => f.kind === k && f.contests >= 5).sort((a, b) => a.year - b.year).map(f => ({ x: f.year, y: f.median_enc })) })) });
   $('#dFieldLeg').innerHTML = FK.filter(([k]) => FD.some(f => f.kind === k && f.contests >= 5)).map(([, label, color, emph]) => `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:16px;height:${emph ? 3 : 2}px;background:${color};display:inline-block"></i>${label}</span>`).join('');

@@ -69,7 +69,7 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     const c = list(), j = Math.max(0, Math.min(c.length - 1, c.indexOf(st.e) + d)); st.e = c[j]; paint(); $(`[data-k="${st.e.office}${st.e.year}"]`, trackEl)?.focus() });
   const play = $('.hx-play', root);
   const stop = () => { clearTimeout(st.timer); st.timer = null; play.classList.remove('on'); play.setAttribute('aria-label', 'Play every election in order') };
-  const go = () => { const c = list(), j = c.indexOf(st.e); if (j >= c.length - 1) return stop(); st.e = c[j + 1]; paint(); st.timer = setTimeout(go, st.e.m ? 1500 : 1050) };
+  const go = () => { const c = list(), j = c.indexOf(st.e); if (j >= c.length - 1) return stop(); st.e = c[j + 1]; paint(); st.timer = setTimeout(go, st.e.m ? 1500 : 650) };
   const startPlay = () => { const c = list(); if (c.indexOf(st.e) >= c.length - 1) { st.e = c[0]; paint() }
     play.classList.add('on'); play.setAttribute('aria-label', 'Pause'); st.timer = setTimeout(go, 900) };
   play.addEventListener('click', () => st.timer ? stop() : startPlay());
@@ -85,7 +85,8 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     const bub = st.view === 'bubbles', pad = bub ? 38 : 8;
     const fitGeo = bub || !shapes ? pts : shapes;
     const b = d3.geoPath(d3.geoMercator().fitWidth(W - 2 * pad, fitGeo)).bounds(fitGeo);
-    H = Math.round(Math.max(compact ? 300 : 340, Math.min(compact ? 560 : 660, b[1][1] - b[0][1] + 2 * pad)));
+    const cap = compact ? 560 : W < 600 ? 520 : Math.max(380, Math.min(660, innerHeight - 250)); // map + timeline fit one screen
+    H = Math.round(Math.max(compact ? 300 : 340, Math.min(cap, b[1][1] - b[0][1] + 2 * pad)));
     stage.style.height = H + 'px'; svg.attr('viewBox', `0 0 ${W} ${H}`);
     proj = d3.geoMercator().fitExtent([[pad, pad], [W - pad, H - pad]], fitGeo);
     gBase.selectAll('*').remove(); gMarks.selectAll('*').remove(); gArrows.selectAll('*').remove(); gLab.selectAll('*').remove();
@@ -95,7 +96,7 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
       const sim = d3.forceSimulation(nodes).force('x', d3.forceX(n => n.x0).strength(0.07)).force('y', d3.forceY(n => n.y0).strength(0.07)).force('c', d3.forceCollide(n => n.R + 1.2).iterations(3)).stop();
       for (let t = 0; t < 280; t++) sim.tick();
       nodes.forEach(n => { n.x = Math.max(n.R, Math.min(W - n.R, n.x)); n.y = Math.max(n.R, Math.min(H - n.R, n.y)) });
-      gMarks.selectAll('circle').data(nodes, n => n.u.i).join('circle').attr('cx', n => n.x).attr('cy', n => n.y).attr('r', 0).attr('fill', 'var(--nodata)')
+      gMarks.selectAll('circle').data(nodes, n => n.u.i).join('circle').attr('class', 'mk').attr('cx', n => n.x).attr('cy', n => n.y).attr('r', 0).attr('fill', 'var(--nodata)')
         .attr('stroke', 'var(--bg)').attr('stroke-width', 1).call(hover);
       const placed = [], fs = W < 520 ? 10.5 : 12;
       gLab.selectAll('text').data([...nodes].sort((p, q) => q.R - p.R).slice(0, compact ? 8 : 11).filter(n => n.R > 17)).join('text').attr('class', 'maplab')
@@ -104,7 +105,7 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
       regions();
     } else {
       const path = d3.geoPath(proj);
-      gMarks.selectAll('path').data(shapes.features).join('path').attr('d', path).attr('fill', 'var(--nodata)').attr('stroke', 'var(--bg)').attr('stroke-width', 0.5)
+      gMarks.selectAll('path').data(shapes.features).join('path').attr('class', 'mk').attr('d', path).attr('fill', 'var(--nodata)').attr('stroke', 'var(--bg)').attr('stroke-width', 0.5)
         .datum(f => ({ u: U.find(u => u.id === f.properties.unit), f })).call(hover);
       nodes = U.map(u => { const [x, y] = proj([u.cx, u.cy]); return { u, x, y } });
     }
@@ -139,7 +140,8 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
       .on('mousemove', (ev, n) => { const u = n.u; if (!u) return; const e = st.e, d = e.m?.get(u.i), p = e.prev?.m?.get(u.i);
         tip(`<b>${esc(u.name)}</b>` + (d ? `<div class="hx-tm">${fmt.margin(d.margin)} <span>${e.year} ${e.office}</span></div><div class="sub">${fmt.int(d.votes)} two-party votes${p ? ` · ${fmt.shift(d.margin - p.margin)} since ${e.prev.year}` : ''}</div>${spark(u, e)}`
           : `<div class="sub">${e.m ? 'No votes placed here this year.' : `Neighborhood records start in ${firstNb[e.office]}; this ${e.year} race survives only as a county total.`}</div>`), ev) })
-      .on('mouseleave', hideTip).on('click', (ev, n) => n.u && onUnit?.(n.u.id));
+      .on('mouseenter', function () { svg.classed('hov', true); d3.select(this).classed('on', true).raise() })
+      .on('mouseleave', function () { svg.classed('hov', false); d3.select(this).classed('on', false); hideTip() }).on('click', (ev, n) => n.u && onUnit?.(n.u.id));
   }
 
   // ---------- paint the picked election
@@ -159,28 +161,29 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     gArrows.selectAll('*').remove();
     if (st.view === 'bubbles') {
       T(gMarks.selectAll('circle')).attr('r', n => nb ? (e.m.get(n.u.i) ? Math.max(1.5, Math.sqrt(e.m.get(n.u.i).votes) * n.k) : 0) : n.R * 0.62)
-        .attr('fill', n => nb ? marginColor(e.m.get(n.u.i)?.margin, CAP) : marginColor(e.margin, CAP)).attr('fill-opacity', nb ? 1 : 0.16)
+        .attr('fill', n => nb ? marginColor(e.m.get(n.u.i)?.margin, CAP) : marginColor(e.margin, CAP)).attr('fill-opacity', nb ? 1 : 0.3)
         .attr('stroke', nb ? 'var(--bg)' : marginColor(e.margin, CAP)).attr('stroke-opacity', nb ? 1 : 0.45);
     } else if (st.view === 'map') {
       T(gMarks.selectAll('path')).attr('fill', n => nb ? marginColor(n.u && e.m.get(n.u.i)?.margin, CAP) : marginColor(e.margin, CAP)).attr('fill-opacity', nb ? 1 : 0.16);
     } else {
-      gMarks.selectAll('path').attr('fill', 'var(--land)').attr('fill-opacity', 1);
+      gMarks.selectAll('path').attr('fill', n => nb ? marginColor(n.u && e.m.get(n.u.i)?.margin, CAP) : 'var(--land)').attr('fill-opacity', nb ? 0.22 : 1);
       if (nb && e.prev) {
-        const s = Math.min(2.2, W / 420), rows = nodes.map(n => { const d = e.m.get(n.u.i), p = e.prev.m.get(n.u.i); return d && p && d.votes >= 300 ? { n, v: d.margin - p.margin } : null }).filter(Boolean);
+        const s = Math.min(4.2, W / 200), rows = nodes.map(n => { const d = e.m.get(n.u.i), p = e.prev.m.get(n.u.i); return d && p && d.votes >= 300 ? { n, v: d.margin - p.margin } : null }).filter(Boolean);
         const dpath = (r, t) => { const dx = r.v * s * t, x = r.n.x, y = r.n.y; return `M${x},${y} Q${x + dx * 0.5},${y - Math.abs(dx) * 0.28} ${x + dx},${y}` };
-        const ar = gArrows.selectAll('path').data(rows.filter(r => Math.abs(r.v) >= 0.5)).join('path').attr('fill', 'none').attr('stroke-width', 1.6).attr('stroke-linecap', 'round')
+        const ar = gArrows.selectAll('path').data(rows.filter(r => Math.abs(r.v) >= 0.5)).join('path').attr('fill', 'none').attr('stroke-width', 2).attr('stroke-linecap', 'round')
           .style('stroke', r => r.v > 0 ? 'var(--rep)' : 'var(--dem)').attr('marker-end', r => `url(#${r.v > 0 ? 'hxR' : 'hxD'}${root.id})`).attr('d', r => dpath(r, dur ? 0 : 1));
         if (dur) ar.transition().duration(dur).ease(d3.easeCubicOut).attrTween('d', r => t => dpath(r, t));
       }
     }
     over.hidden = nb && !(st.view === 'shift' && !e.prev);
-    over.innerHTML = !nb ? `<small>${e.year} · county total only</small><b style="color:${e.margin > 0 ? 'var(--rep)' : 'var(--dem)'}">${fmt.margin(e.margin)}</b><span>${esc(surname(a[1]))} over ${esc(surname(b[1]))} countywide. Neighborhood records start in ${firstNb[e.office]}.</span>`
+    over.innerHTML = !nb ? `<small>County total only</small><b style="color:${e.margin > 0 ? 'var(--rep)' : 'var(--dem)'}">${fmt.margin(e.margin)}</b><span>${esc(surname(a[1]))} over ${esc(surname(b[1]))} countywide. Neighborhood records start in ${firstNb[e.office]}.</span>`
       : `<small>${e.year}</small><span>The first ${e.office} race with neighborhood records, so there is no earlier one to compare.</span>`;
-    $('.hx-note', root).textContent = st.view === 'shift' && nb && e.prev ? `Each arrow is a neighborhood's change in margin since the ${e.prev.year} ${e.office} race; length is the size of the swing. Places under 300 votes are left out.`
+    const big = st.view === 'shift' && nb && e.prev ? U.map(u => { const d = e.m.get(u.i), p = e.prev.m.get(u.i); return d && p && d.votes >= 300 ? { u, v: d.margin - p.margin } : null }).filter(Boolean).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0] : null;
+    $('.hx-note', root).textContent = big ? `Each arrow is a neighborhood's change in margin since the ${e.prev.year} ${e.office} race; length is the size of the swing. Biggest swing: ${big.u.name}, ${fmt.shift(big.v)}. Places under 300 votes are left out.`
       : compact ? 'Each circle is a city or neighborhood, sized by its two-party vote and shaded by the margin. Hover or tap for its history.'
       : st.view === 'bubbles' ? 'Each circle is a city or San Diego neighborhood, placed near its real location, sized by that year\'s two-party vote and shaded by the margin. Hover or tap for its fifty-year history; click to open it in the explorer.'
       : 'Each shape is a city or San Diego neighborhood, shaded by the two-party margin. Hover or tap for its history.';
-    if (st.view === 'shift') $('.hx-leg', root).innerHTML = `<div class="leg"><span class="lt">Shift in margin since the last ${e.office} race</span><div class="hx-arrows"><span><svg width="54" height="14"><path d="M48,7 L10,7" stroke="var(--dem)" stroke-width="2" marker-end="url(#hxD${root.id})"/></svg>toward Democrats</span><span>toward Republicans<svg width="54" height="14"><path d="M6,7 L44,7" stroke="var(--rep)" stroke-width="2" marker-end="url(#hxR${root.id})"/></svg></span></div><div class="hx-scale">Arrow for a 10-point shift: <i style="width:${10 * Math.min(2.2, W / 420)}px"></i></div></div>`;
+    if (st.view === 'shift') $('.hx-leg', root).innerHTML = `<div class="leg"><span class="lt">Shift in margin since the last ${e.office} race</span><div class="hx-arrows"><span><svg width="54" height="14"><path d="M48,7 L10,7" stroke="var(--dem)" stroke-width="2" marker-end="url(#hxD${root.id})"/></svg>toward Democrats</span><span>toward Republicans<svg width="54" height="14"><path d="M6,7 L44,7" stroke="var(--rep)" stroke-width="2" marker-end="url(#hxR${root.id})"/></svg></span></div><div class="hx-scale">Arrow for a 10-point shift: <i style="width:${10 * Math.min(4.2, W / 200)}px"></i></div></div>`;
     else divLegend($('.hx-leg', root), { cap: CAP, title: 'Two-party margin', ticks: [-50, -25, 0, 25, 50] });
     drawLine();
   }
@@ -192,8 +195,8 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     const both = st.office === 'both';
     lines(lineEl, { height: innerWidth > 900 ? 360 : 240, refLine: 0, mark: { id: st.e.office, x: st.e.year },
       yFmt: v => v === 0 ? 'Even' : (v > 0 ? 'R+' : 'D+') + Math.abs(v), xTicks: W => W < 520 ? [1976, 1996, 2016] : [1976, 1986, 1996, 2006, 2016, 2026],
-      series: [{ id: 'president', label: 'President', color: 'var(--ink)', emph: both || st.office === 'president' ? true : false, dots: true, values: vals('president') },
-        { id: 'governor', label: 'Governor', color: 'var(--ink)', dash: '5 4', width: 1.75, emph: both || st.office === 'governor' ? true : false, dots: true, values: vals('governor') }] });
+      series: [{ id: 'president', label: 'President', color: both || st.office === 'president' ? 'var(--ink)' : 'var(--muted)', emph: both || st.office === 'president' ? true : undefined, dots: true, values: vals('president') },
+        { id: 'governor', label: 'Governor', color: both || st.office === 'governor' ? 'var(--ink)' : 'var(--muted)', dash: '5 4', width: 1.75, emph: both || st.office === 'governor' ? true : undefined, dots: true, values: vals('governor') }] });
   };
   if (lineEl && !lineEl._hx) { lineEl._hx = 1; lineEl.style.cursor = 'pointer';
     // lines() plots x over [46, W - right margin] (lib.js); a click picks the nearest race of the shown office
