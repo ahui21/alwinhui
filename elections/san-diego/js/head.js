@@ -14,10 +14,10 @@ export default async function (ctx) {
   const ms = g('measures', c && { total: c.measures.length }), g50 = g('gov50');
   const kf = [
     [`${fmt.margin(cm(2004))} → ${fmt.margin(cm(2024))}`, 'county presidential margin, 2004 → 2024'],
-    gov != null && [fmt.margin(gov), g50 ? `2026 governor: the widest Democratic margin of the ${g50.n} governor's races since ${g50.first}` : '2026 governor: the widest Democratic governor margin of 2018, 2022 and 2026'],
+    gov != null && [fmt.margin(gov), g50 ? `2026 governor: the widest Democratic margin in the ${g50.n} general elections for governor since ${g50.first}` : '2026 governor: the widest Democratic governor margin of 2018, 2022 and 2026'],
     reg04 != null && reg26 != null && [`${fmt.margin(reg04)} → ${fmt.margin(reg26)}`, 'party registration lead, October 2004 → October 2026'],
     to && [fmt.pct(to.pct), `turnout in November 2026: ${fmt.int(to.ballots)} ballots`],
-    ms && [fmt.int(ms.total), ms.mapped != null ? `ballot measures, 1996–2026, ${fmt.int(ms.mapped)} mapped by neighborhood` : 'ballot measures, 1996–2026'],
+    ms && [fmt.int(ms.total), ms.mapped != null ? `ballot measures and local recall questions, 1996–2026, ${fmt.int(ms.mapped)} mapped by neighborhood` : 'ballot measures and local recall questions, 1996–2026'],
   ].filter(Boolean);
   $('#kf').innerHTML = kf.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }

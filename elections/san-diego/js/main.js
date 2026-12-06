@@ -5,19 +5,19 @@ import { hero } from './hero.js';
 export const PAGES = [
   { id: 'history', nav: 'Election History', short: 'History', chapters: ['map'],
     kick: 'San Diego · Election history', title: 'Fifty years of San Diego at the ballot box',
-    dek: 'Every race for president and governor since 1976, and every one since 1996 placed on the same 104 cities and neighborhoods. Press play and watch a Republican county turn Democratic, then watch the South Bay swing back.' },
+    dek: 'Every general election for president and governor since 1976 is here, and every one since 1996 sits on the same map of 104 cities and neighborhoods. Press play to watch a Republican county turn Democratic, and then to watch the South Bay swing back.' },
   { id: '2026', nav: '2026 and Lessons Learned', short: '2026', chapters: ['y2026', 'findings', 'closing'],
     kick: 'San Diego · 2026 and lessons learned', title: 'What the 2026 election changed, and what thirty years of results teach',
-    dek: 'The certified November 3, 2026 general, neighborhood by neighborhood and ballot batch by ballot batch, followed by ten findings and what they mean for the next campaigns.' },
+    dek: 'This page covers the certified November 3, 2026 general, neighborhood by neighborhood, and compares the ballots counted after the Registrar\'s semi-official count with those counted before it. Ten findings follow, along with what they mean for the next campaigns.' },
   { id: 'geography', nav: 'Geographical Breakdown', short: 'Geography', chapters: ['explore', 'voters', 'measures'],
     kick: 'San Diego · Geographical breakdown', title: 'Every neighborhood, every election',
-    dek: 'Pick any city or San Diego neighborhood and see its whole record, then see who turns out where and how places vote when there is no party label on the ballot.' },
+    dek: 'Pick any city or San Diego neighborhood to see its whole record, and then see who turns out where and how places vote when there is no party label on the ballot.' },
   { id: 'candidates', nav: 'Candidate Breakdown', short: 'Candidates', chapters: ['candidates', 'rules'],
     kick: 'San Diego · Candidate breakdown', title: 'Which candidates beat their party, and how the rules pick the winners',
-    dek: 'Thirty years of legislative, congressional and local candidates measured against their party\'s baseline, then the runoffs, lockouts and money that shape who gets elected.' },
+    dek: 'Thirty years of legislative, congressional and local candidates are measured here against their party\'s baseline, followed by the runoffs, lockouts and money that shape who gets elected.' },
   { id: 'methods', nav: 'Methodology and Sources', short: 'Methods', chapters: ['methods'],
     kick: 'San Diego · Methodology and sources', title: 'Sources, methods and checks',
-    dek: 'Where the results come from, how precinct votes were placed on neighborhoods, and the checks every figure passed against the certified count.' },
+    dek: 'Where the results come from, how precinct votes were placed on neighborhoods, and the checks that every figure passed against the certified count.' },
 ];
 const CH = {
   findings: { nav: 'Ten findings', mod: './summary.js', h: 1330 }, map: { nav: 'The map moved', mod: './ch_a.js', h: 3480 },
@@ -85,7 +85,7 @@ async function main() {
     if (!done.has(id)) done.set(id, (async () => {
       const sec = $('#' + id), el = $('.wrap', sec); busy++;
       try { const m = await import(CH[id].mod); el.innerHTML = ''; await m.default(el, ctx); moreFigs(el); fixLinks(el) }
-      catch (e) { console.error(id, e); el.innerHTML = `<p class="err">This section could not load (${esc(e.message)}).</p>` }
+      catch (e) { console.error(id, e); el.innerHTML = `<p class="err">This section did not load (${esc(e.message)}).</p>` }
       sec.classList.remove('pending'); if (!--busy) $('#loadbar').textContent = ''; land();
     })());
     return done.get(id);
@@ -100,4 +100,4 @@ async function main() {
   if (target) go(target);
   setTimeout(async () => { for (const c of PAGE.chapters) { await render(c); await new Promise(r => setTimeout(r, 30)) } }, 1200);
 }
-main().catch(e => { console.error(e); $('#loadbar').textContent = 'Could not load: ' + e.message });
+main().catch(e => { console.error(e); $('#loadbar').textContent = 'Loading failed: ' + e.message });

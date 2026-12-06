@@ -145,7 +145,7 @@ export function divLegend(el, { cap = 40, title = 'Margin', left = 'Democratic l
 export function leanLegend(el) {
   if (typeof el === 'string') el = $(el);
   el.innerHTML = `<div class="leg"><span class="lt">Coalition lean (not party)</span><div class="ramp" style="background:linear-gradient(90deg,${d3.range(0, 1.0001, 0.1).map(t => leanColor(1 - 2 * t) + ' ' + Math.round(t * 100) + '%').join(',')})"></div>
-  <div class="ends"><span>moves with Democratic vote</span><span>moves with Republican vote</span></div></div>`;
+  <div class="ends"><span>+1: moves with Democratic vote</span><span>−1: moves with Republican vote</span></div></div>`;
 }
 export function seqLegend(el, { title, min, max, from, to, f = v => v }) {
   if (typeof el === 'string') el = $(el);

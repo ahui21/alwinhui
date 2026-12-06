@@ -1,4 +1,4 @@
-// The time machine: every race for president and governor since 1976 on one neighborhood map.
+// The time machine: every general election for president and governor since 1976 on one neighborhood map.
 // Neighborhood records start in 1996 (president) and 1998 (governor); earlier races are county totals only, and the map says so.
 // Positions are laid out once per size (each bubble at the largest vote it ever had), so years animate in place.
 import { $, $$, esc, fmt, load, marginColor, divLegend, tip, hideTip, lines } from './lib.js';
@@ -151,10 +151,11 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     $('.hx-year span', root).textContent = e.office === 'president' ? 'President' : 'Governor';
     const ds = e.dem / e.two * 100, w = e.margin > 0 ? 'r' : 'd';
     const [a, b] = w === 'r' ? [['r', e.rep_nominee, 100 - ds], ['d', e.dem_nominee, ds]] : [['d', e.dem_nominee, ds], ['r', e.rep_nominee, 100 - ds]];
-    const won = nb ? [...e.m.values()].reduce((c, d) => (c[d.margin > 0 ? 1 : 0]++, c), [0, 0]) : null;
+    // places carried: a margin that shows as Even (under 0.05 points) counts for neither side; places with no votes are left out
+    const won = nb ? [...e.m.values()].reduce((c, d) => (d.margin != null && c[Math.abs(d.margin) < 0.05 ? 2 : d.margin > 0 ? 1 : 0]++, c), [0, 0, 0]) : null;
     $('.hx-race', root).innerHTML = `<div class="hx-dual">${[a, b].map(([p, n, s]) => `<span class="nm ${p}"><i></i>${esc(n)} <em>${p === 'd' ? 'D' : 'R'}</em><b>${s.toFixed(1)}%</b></span>`).join('')}</div>
       <div class="hx-bar"><i class="d" style="width:${ds}%"></i><i class="r" style="width:${100 - ds}%"></i><u></u></div>
-      <div class="hx-sum">County <b>${fmt.margin(e.margin)}</b> · ${fmt.int(e.two)} two-party votes${won ? ` · carried ${won[1]} neighborhoods R, ${won[0]} D` : ' · county total only'}</div>`;
+      <div class="hx-sum">Shares of the two-party vote. County <b>${fmt.margin(e.margin)}</b> · ${fmt.int(e.two)} two-party votes${won ? ` · carried ${won[1]} places R, ${won[0]} D${won[2] ? `, ${won[2]} even` : ''}` : ' · county total only'}</div>`;
     $$('.hx-track button', root).forEach(x => x.setAttribute('aria-pressed', x.dataset.k === e.office + e.year));
     root.classList.toggle('county-only', !nb);
     const T = sel => dur ? sel.transition().duration(dur).ease(d3.easeCubicInOut) : sel;
@@ -179,9 +180,9 @@ export async function hero(root, { compact = false, onUnit, lineEl, start = { of
     over.innerHTML = !nb ? `<small>County total only</small><b style="color:${e.margin > 0 ? 'var(--rep)' : 'var(--dem)'}">${fmt.margin(e.margin)}</b><span>${esc(surname(a[1]))} over ${esc(surname(b[1]))} countywide. Neighborhood records start in ${firstNb[e.office]}.</span>`
       : `<small>${e.year}</small><span>The first ${e.office} race with neighborhood records, so there is no earlier one to compare.</span>`;
     const big = st.view === 'shift' && nb && e.prev ? U.map(u => { const d = e.m.get(u.i), p = e.prev.m.get(u.i); return d && p && d.votes >= 300 ? { u, v: d.margin - p.margin } : null }).filter(Boolean).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0] : null;
-    $('.hx-note', root).textContent = big ? `Each arrow is a neighborhood's change in margin since the ${e.prev.year} ${e.office} race; length is the size of the swing. Biggest swing: ${big.u.name}, ${fmt.shift(big.v)}. Places under 300 votes are left out.`
+    $('.hx-note', root).textContent = big ? `Each arrow is a neighborhood's change in margin since the ${e.prev.year} ${e.office} race; its length is the size of the swing. The biggest swing was ${big.u.name}, ${fmt.shift(big.v)}. Places under 300 votes are left out.`
       : compact ? 'Each circle is a city or neighborhood, sized by its two-party vote and shaded by the margin. Hover or tap for its history.'
-      : st.view === 'bubbles' ? 'Each circle is a city or San Diego neighborhood, placed near its real location, sized by that year\'s two-party vote and shaded by the margin. Hover or tap for its fifty-year history; click to open it in the explorer.'
+      : st.view === 'bubbles' ? `Each circle is a city or San Diego neighborhood, placed near its real location, sized by that year's two-party vote and shaded by the margin. Hover or tap for its history since ${firstNb[e.office]}; click to open it in the explorer.`
       : 'Each shape is a city or San Diego neighborhood, shaded by the two-party margin. Hover or tap for its history.';
     if (st.view === 'shift') $('.hx-leg', root).innerHTML = `<div class="leg"><span class="lt">Shift in margin since the last ${e.office} race</span><div class="hx-arrows"><span><svg width="54" height="14"><path d="M48,7 L10,7" stroke="var(--dem)" stroke-width="2" marker-end="url(#hxD${root.id})"/></svg>toward Democrats</span><span>toward Republicans<svg width="54" height="14"><path d="M6,7 L44,7" stroke="var(--rep)" stroke-width="2" marker-end="url(#hxR${root.id})"/></svg></span></div><div class="hx-scale">Arrow for a 10-point shift: <i style="width:${10 * Math.min(4.2, W / 200)}px"></i></div></div>`;
     else divLegend($('.hx-leg', root), { cap: CAP, title: 'Two-party margin', ticks: [-50, -25, 0, 25, 50] });
