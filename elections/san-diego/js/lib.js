@@ -245,7 +245,7 @@ export function barRows(el, rows, { max, f = fmt.pct, diverging = false } = {}) 
   const mx = max ?? (d3.max(rows, r => Math.abs(r.value)) || 1);
   el.innerHTML = `<div class="rows${diverging ? ' div' : ''}">` + rows.map(r => {
     const w = Math.abs(r.value) / mx * (diverging ? 50 : 100);
-    const style = diverging ? `width:${Math.min(50, w)}%;${r.value < 0 ? 'right:50%' : 'left:50%'};background:${r.color || (r.value < 0 ? 'var(--dem)' : 'var(--rep)')}` : `width:${Math.min(100, w)}%;background:${r.color || 'var(--accent)'}`;
+    const style = diverging ? `width:${Math.min(50, w)}%;${r.value < 0 ? 'right:50%;left:auto' : 'left:50%'};background:${r.color || (r.value < 0 ? 'var(--dem)' : 'var(--rep)')}` : `width:${Math.min(100, w)}%;background:${r.color || 'var(--accent)'}`;
     return `<div class="row"${r.title ? ` title="${esc(r.title)}"` : ''}><span class="rl">${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span><span class="rb"><i style="${style}"></i></span><span class="rv">${esc(f(r.value, r))}</span></div>`;
   }).join('') + '</div>';
 }
