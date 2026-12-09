@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.vercel/
+.env*
+*.tsbuildinfo
+next-env.d.ts
+.dashboard/
+.data/
+.gstack/
+.claude/
+.DS_Store
