@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "walks:sync": "node scripts/walks/sync.ts",
-    "walks:check": "node scripts/walks/check.ts"
+    "walks:check": "node scripts/walks/check.ts",
+    "walks:hide": "node scripts/walks/hide.ts"
   },
   "dependencies": {
     "@upstash/redis": "^1.35.0",
