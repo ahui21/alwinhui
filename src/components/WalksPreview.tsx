@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { ScrollReveal } from "./ScrollReveal";
+import { fmtMi, fmtPct, pct, walksData as d } from "@/lib/walks";
+
+const visited = d.areas.filter((a) => a.walked_m > 0).length;
 
 export function WalksPreview() {
   return (
@@ -31,10 +34,9 @@ export function WalksPreview() {
               <em>listening</em>.
             </p>
             <p>
-              I&rsquo;ll be documenting the walks — the blocks, the businesses,
-              the people who say yes to a conversation on their porch — and
-              publishing notes from each one. A real-time tracker is coming soon;
-              for now, the best way to follow along is on social.
+              So far I&rsquo;ve covered {fmtMi(d.walked_m)} miles of streets
+              across {visited} neighborhoods, which is {fmtPct(pct(d.walked_m, d.total_m))} of
+              the city. The tracker updates every night from Strava.
             </p>
           </div>
         </ScrollReveal>
