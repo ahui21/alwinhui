@@ -2,11 +2,14 @@
   "name": "alwinhui-next",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "walks:sync": "node scripts/walks/sync.ts",
+    "walks:check": "node scripts/walks/check.ts"
   },
   "dependencies": {
     "@upstash/redis": "^1.35.0",
