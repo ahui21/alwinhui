@@ -34,6 +34,11 @@ export function WalksPreview() {
               <em>listening</em>.
             </p>
             <p>
+              I&rsquo;ll be documenting the walks — the blocks, the businesses,
+              the people who say yes to a conversation on their porch — and
+              publishing notes from each one.
+            </p>
+            <p>
               So far I&rsquo;ve covered {fmtMi(d.walked_m)} miles of streets
               across {visited} neighborhoods, which is {fmtPct(pct(d.walked_m, d.total_m))} of
               the city. The tracker updates every night from Strava.
