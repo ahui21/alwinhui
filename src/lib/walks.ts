@@ -28,11 +28,12 @@ export function fmtDate(local: string, style: "long" | "short" = "long") {
 }
 
 /** Fit `focus` lines into a w×h frame; returns a projector for any lines into SVG path data. */
-export function frame(focus: LatLng[][], w: number, h: number, pad: number) {
+export function frame(focus: LatLng[][], w: number, h: number, pad: number, minSpan = 1500) {
   const xy = focus.flat().map(toXY);
   const minX = Math.min(...xy.map((p) => p[0])), maxX = Math.max(...xy.map((p) => p[0]));
   const minY = Math.min(...xy.map((p) => p[1])), maxY = Math.max(...xy.map((p) => p[1]));
-  const s = Math.min((w - 2 * pad) / (maxX - minX || 1), (h - 2 * pad) / (maxY - minY || 1));
+  // never zoom closer than `minSpan` metres across, so short walks don't blow up into a single line
+  const s = Math.min((w - 2 * pad) / (maxX - minX || 1), (h - 2 * pad) / (maxY - minY || 1), (Math.min(w, h) - 2 * pad) / minSpan);
   const ox = (w - s * (maxX - minX)) / 2, oy = (h - s * (maxY - minY)) / 2;
   const pt = (p: LatLng) => {
     const [x, y] = toXY(p);
