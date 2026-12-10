@@ -1,0 +1,1 @@
+import{j as r}from"./index-BP3ml8xC.js";import"./chartTheme-CnBrB97C.js";function o({tip:t}){if(!t)return null;const n=Math.min(Math.max(8,t.x+14),Math.max(8,t.w-200));return r.jsx("div",{className:"nl-tip",style:{left:n,top:t.y+14},children:t.content})}export{o as T};
