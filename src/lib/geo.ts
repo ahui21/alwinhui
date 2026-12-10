@@ -74,10 +74,13 @@ export function simplify(pts: LatLng[], tol: number): LatLng[] {
   while (stack.length) {
     const [s, e] = stack.pop()!;
     const [x1, y1] = xy[s], [x2, y2] = xy[e];
-    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
     let max = 0, idx = -1;
     for (let i = s + 1; i < e; i++) {
-      const d = Math.abs(dy * xy[i][0] - dx * xy[i][1] + x2 * y1 - y2 * x1) / len;
+      // closed rings start and end on the same point: fall back to distance from it
+      const d = len
+        ? Math.abs(dy * xy[i][0] - dx * xy[i][1] + x2 * y1 - y2 * x1) / len
+        : Math.hypot(xy[i][0] - x1, xy[i][1] - y1);
       if (d > max) { max = d; idx = i; }
     }
     if (max > tol) { keep[idx] = 1; stack.push([s, idx], [idx, e]); }

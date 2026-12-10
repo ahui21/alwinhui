@@ -1,6 +1,6 @@
 // Self-check for the walks pipeline: `npm run walks:check`
 import assert from "node:assert/strict";
-import { decodePolyline, encodePolyline, pathLength, type LatLng } from "../../src/lib/geo.ts";
+import { decodePolyline, encodePolyline, pathLength, simplify, type LatLng } from "../../src/lib/geo.ts";
 import { computeCoverage, trimEnds } from "./coverage.ts";
 
 // Polyline round trip (Google's documented example).
@@ -27,5 +27,9 @@ const trimmed = trimEnds(decodePolyline(encodePolyline(
   Array.from({ length: 101 }, (_, i) => [32.75, -117.16 + i * 0.0001063] as LatLng))), 300);
 assert.ok(Math.abs(pathLength(trimmed) - 395) < 25, `trimmed ${pathLength(trimmed)}`);
 assert.deepEqual(trimEnds(A.slice(), 600), [], "short tracks vanish entirely");
+
+// Simplifying a closed ring keeps its shape.
+const square: LatLng[] = [[32.75, -117.16], [32.75, -117.15], [32.76, -117.15], [32.76, -117.16], [32.75, -117.16]];
+assert.equal(simplify(square, 5).length, 5);
 
 console.log("walks check: ok");
