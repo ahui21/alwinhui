@@ -90,6 +90,11 @@ function hiddenIds(): Set<string> {
 }
 
 const all = await fetchFromStrava(readCache());
+if (all.size === 0) {
+  // never publish an empty map because credentials or the cache went missing
+  console.error("No walks found (no Strava credentials and an empty cache?); leaving the published data alone.");
+  process.exit(1);
+}
 const hidden = hiddenIds();
 const walks: Walk[] = [...all.values()]
   .filter((a) => !a.only_me && !hidden.has(a.id))
