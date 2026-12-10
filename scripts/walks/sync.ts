@@ -93,7 +93,10 @@ const all = await fetchFromStrava(readCache());
 const hidden = hiddenIds();
 const walks: Walk[] = [...all.values()]
   .filter((a) => !a.only_me && !hidden.has(a.id))
-  .map(({ polyline, detail: _d, only_me: _o, ...a }) => ({ ...a, points: trimEnds(decodePolyline(polyline), TRIM_M) }))
+  .map((a) => ({
+    id: a.id, name: a.name, start_local: a.start_local, distance: a.distance, moving_time: a.moving_time,
+    elevation_gain: a.elevation_gain, points: trimEnds(decodePolyline(a.polyline), TRIM_M),
+  }))
   .filter((w) => w.points.length > 1)
   .sort((a, b) => a.start_local.localeCompare(b.start_local));
 

@@ -41,3 +41,18 @@ body {
 [id] {
   scroll-margin-top: 5rem;
 }
+
+/* Walks map: quiet the OSM basemap toward the site's cream palette so walked streets carry the color */
+.walks-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.18) contrast(0.82) brightness(1.06);
+  opacity: 0.75;
+}
+.walks-map .leaflet-container,
+.walks-map {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.walks-tip {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-charcoal);
+}
