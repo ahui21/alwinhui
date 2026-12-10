@@ -1,0 +1,19 @@
+# never upload: raw Strava tracks, secrets, local tooling, build output
+.data
+.env*
+.dashboard
+.gstack
+.claude
+.next
+node_modules
+*.tsbuildinfo
+# rebuilt by `npm run prebuild`
+public/pokeredge
+public/elections
+public/asiatrip
+public/CS448-Assignment-3
+public/CS448-Final-Project
+public/CS448-Final-Project.zip
+public/OLD
+public/images
+public/assets

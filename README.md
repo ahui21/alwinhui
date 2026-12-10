@@ -27,7 +27,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | Social URLs | `src/components/Contact.tsx` — replace `href="#"` placeholders |
 | Email signup endpoint | `src/components/EmailSignup.tsx` — replace stub with ConvertKit/Buttondown |
 | Portrait image | Replace `public/GSBphoto.jpg` and update `src/components/Hero.tsx` |
-| Walks tracker | `src/app/walks/page.tsx` — replace placeholder div |
+| Walks tracker | generated: `src/data/walks.json` (see Walks below) |
 
 ## Structure
 
@@ -50,3 +50,35 @@ src/
     ImagePlaceholder.tsx  Placeholder for images
     EmailSignup.tsx   Email capture form (stubbed backend)
 ```
+
+## Walks
+
+`/walks` shows every San Diego street walked, from Strava, with coverage per city community planning area, a card per walk, and PNG exports for social (`/walks/export/{all|<walk id>}/{square|story}/`, 1080×1080 and 1080×1920).
+
+```
+data/streets.json.gz        street network the coverage is measured against (committed)
+src/data/walks.json         public output of the sync (committed, rewritten nightly)
+scripts/walks/sync.ts       Strava -> coverage -> src/data/walks.json
+scripts/walks/coverage.ts   matches tracks to street edges (25 m radius, 60% of an edge)
+scripts/walks/check.ts      self-check: npm run walks:check
+scripts/walks/hide.ts       hide walks on the site: npm run walks:hide -- list | <id>... | show <id>...
+.github/workflows/walks-sync.yml   nightly sync; commits walks.json when it changes
+```
+
+**Nightly refresh.** Create a Strava API app (strava.com/settings/api), authorize it once with scope `activity:read` to get a refresh token, then add repo secrets `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN`. The workflow runs at 10:17 UTC and on demand (`gh workflow run walks-sync.yml`). Raw tracks live only in the Actions cache and `.data/strava/` locally.
+
+**Privacy.** Before anything is written: walks set to "Only You" on Strava are dropped, walks listed in the `WALKS_HIDDEN` secret are dropped, and 300 m is cut from both ends of every track. Hidden ids are never committed, since on a public repo they would point to the walk on Strava. Git history keeps earlier versions of `walks.json`, so a walk hidden after it was published stays in history.
+
+**Rebuilding the street network** (rarely; OSM changes slowly):
+
+```bash
+curl -A agent-local --data-urlencode 'data=[out:json][timeout:300];way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|primary_link|secondary_link|tertiary_link)$"]["access"!~"private|no"](32.53,-117.29,33.12,-116.90);out geom qt;' https://overpass-api.de/api/interpreter -o osm.json
+curl -o cpa.geojson https://seshat.datasd.org/gis_community_planning_districts/cmty_plan_datasd.geojson
+node scripts/walks/build-streets.ts osm.json cpa.geojson && npm run walks:sync
+```
+
+Divided roads mapped as two carriageways count twice; military land and reserve areas are excluded.
+
+## Legacy static site
+
+The old GitHub Pages folders (`pokeredge/`, `elections/`, `CS448-*`, `OLD/`, …) stay at the repo root and are copied into `public/` by `npm run prebuild`, so their URLs keep working on Vercel.
