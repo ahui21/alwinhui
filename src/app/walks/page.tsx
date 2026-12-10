@@ -11,6 +11,8 @@ export const metadata: Metadata = {
     "Every street. Every neighborhood. On foot. Walking every street in San Diego.",
 };
 
+const LATEST = 12; // cards; older walks collapse into a list
+
 const linkCls = "underline underline-offset-4 decoration-rule hover:text-charcoal";
 
 export default function WalksPage() {
@@ -46,11 +48,7 @@ export default function WalksPage() {
                 this is &ldquo;ethnography.&rdquo; The honest word is{" "}
                 <em>listening</em>.
               </p>
-              <p>
-                The map below updates every night from Strava. Each walk gets a
-                card with its route, the new streets it added and the
-                neighborhoods it passed through.
-              </p>
+              <p>The map updates every night from Strava.</p>
             </div>
           </ScrollReveal>
         </div>
@@ -82,7 +80,7 @@ export default function WalksPage() {
 
       <section className="px-6 sm:px-8 pb-16">
         <div className="mx-auto max-w-6xl grid gap-12 lg:grid-cols-[1fr_2fr]">
-          <div>
+          <div className="lg:sticky lg:top-24 lg:self-start">
             <h2 className="text-charcoal font-semibold text-xl tracking-[-0.02em]">Neighborhoods</h2>
             <p className="mt-2 text-sm text-muted">
               Share of each area&rsquo;s street miles walked. {areas.length - visited.length} to go.
@@ -94,7 +92,7 @@ export default function WalksPage() {
                     <span className="text-charcoal">{a.name}</span>
                     <span className="tabular-nums text-charcoal-light">{fmtPct(a.pct)}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-cream-dark" aria-hidden="true">
+                  <div className="mt-1.5 h-2 w-full rounded-full bg-cream-dark" aria-hidden="true">
                     <div className="h-full rounded-full bg-sage" style={{ width: `${Math.max(a.pct, 0.5)}%` }} />
                   </div>
                   <p className="mt-1 text-xs text-muted tabular-nums">
@@ -108,10 +106,26 @@ export default function WalksPage() {
           <div>
             <h2 className="text-charcoal font-semibold text-xl tracking-[-0.02em]">Walks</h2>
             <div className="mt-6 grid gap-6 sm:grid-cols-2">
-              {d.walks.map((w) => (
+              {d.walks.slice(0, LATEST).map((w) => (
                 <WalkCard key={w.id} walk={w} />
               ))}
             </div>
+            {d.walks.length > LATEST && (
+              <details className="mt-8 text-sm">
+                <summary className="cursor-pointer text-muted hover:text-charcoal">
+                  All {d.walks.length} walks
+                </summary>
+                <ul className="mt-4 divide-y divide-rule border-y border-rule">
+                  {d.walks.slice(LATEST).map((w) => (
+                    <li key={w.id} className="flex flex-wrap justify-between gap-x-4 py-2.5">
+                      <span className="text-charcoal">{fmtDate(w.start_local, "short")}</span>
+                      <span className="text-charcoal-light">{w.areas.slice(0, 2).join(" · ")}</span>
+                      <span className="tabular-nums text-terracotta">+{fmtMi(w.new_m)} mi</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         </div>
 

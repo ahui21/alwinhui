@@ -51,6 +51,22 @@ body {
 .walks-map {
   font-family: var(--font-inter), system-ui, sans-serif;
 }
+.walks-map .leaflet-control-attribution {
+  background: rgb(247 243 237 / 0.85);
+  color: var(--color-muted);
+  font-size: 10px;
+}
+.walks-map .leaflet-control-attribution a {
+  color: inherit;
+}
+.walks-map .leaflet-bar {
+  border: 1px solid var(--color-rule);
+  box-shadow: none;
+}
+.walks-map .leaflet-bar a {
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+}
 .walks-tip {
   font-size: 12px;
   line-height: 1.4;

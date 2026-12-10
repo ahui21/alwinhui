@@ -19,6 +19,7 @@ export function WalksMap({ areas, walked }: { areas: Area[]; walked: string[] })
     import("leaflet").then(({ default: L }) => {
       if (dead || !el.current) return;
       map = L.map(el.current, { scrollWheelZoom: false });
+      map.attributionControl.setPrefix(false);
       L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
 
       const maxPct = Math.max(...areas.map((a) => a.pct), 1);
@@ -26,10 +27,9 @@ export function WalksMap({ areas, walked }: { areas: Area[]; walked: string[] })
         const visited = a.pct > 0;
         L.polygon(a.rings.map((r) => [decodePolyline(r)]), {
           color: visited ? "#7A8B6C" : "#B9B0A4",
-          weight: visited ? 1.25 : 0.75,
-          dashArray: visited ? undefined : "3 4",
+          weight: 1,
           fillColor: "#8A9A7B",
-          fillOpacity: visited ? 0.1 + 0.35 * (a.pct / maxPct) : 0,
+          fillOpacity: visited ? 0.12 + 0.4 * (a.pct / maxPct) : 0.05,
         })
           .bindTooltip(
             `<strong>${esc(a.name)}</strong><br>${a.pct.toFixed(1)}% of ${a.totalMi.toFixed(0)} mi of streets`,
