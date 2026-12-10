@@ -73,8 +73,8 @@ export default function WalksPage() {
             <span>Shaded areas are city community planning areas; darker means more of its streets walked.</span>
             <span className="flex gap-3">
               Download
-              <a className={linkCls} href="/walks/export/all/square" download="all-walks-square.png">Square</a>
-              <a className={linkCls} href="/walks/export/all/story" download="all-walks-story.png">Story</a>
+              <a className={linkCls} href="/walks/export/all/square/" download="all-walks-square.png">Square</a>
+              <a className={linkCls} href="/walks/export/all/story/" download="all-walks-story.png">Story</a>
             </span>
           </p>
         </div>

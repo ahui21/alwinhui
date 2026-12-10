@@ -38,10 +38,10 @@ export function WalkCard({ walk }: { walk: WalkEntry }) {
         )}
         <p className="mt-auto pt-5 flex gap-4 text-xs text-muted">
           <span>Download</span>
-          <a className="underline underline-offset-4 decoration-rule hover:text-charcoal" href={`/walks/export/${walk.id}/square`} download={`walk-${walk.start_local.slice(0, 10)}-square.png`}>
+          <a className="underline underline-offset-4 decoration-rule hover:text-charcoal" href={`/walks/export/${walk.id}/square/`} download={`walk-${walk.start_local.slice(0, 10)}-square.png`}>
             Square
           </a>
-          <a className="underline underline-offset-4 decoration-rule hover:text-charcoal" href={`/walks/export/${walk.id}/story`} download={`walk-${walk.start_local.slice(0, 10)}-story.png`}>
+          <a className="underline underline-offset-4 decoration-rule hover:text-charcoal" href={`/walks/export/${walk.id}/story/`} download={`walk-${walk.start_local.slice(0, 10)}-story.png`}>
             Story
           </a>
         </p>

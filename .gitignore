@@ -9,3 +9,14 @@ next-env.d.ts
 .gstack/
 .claude/
 .DS_Store
+
+# legacy static site, copied into public/ by `npm run prebuild`
+/public/pokeredge
+/public/elections
+/public/asiatrip
+/public/CS448-Assignment-3
+/public/CS448-Final-Project
+/public/CS448-Final-Project.zip
+/public/OLD
+/public/images
+/public/assets

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "for d in pokeredge elections asiatrip CS448-Assignment-3 CS448-Final-Project CS448-Final-Project.zip OLD images assets; do rm -rf public/$d && cp -R $d public/$d; done",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
