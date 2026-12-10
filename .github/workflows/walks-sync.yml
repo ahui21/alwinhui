@@ -14,18 +14,27 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      HAS_STRAVA: ${{ secrets.STRAVA_REFRESH_TOKEN != '' }}
     steps:
+      - name: Skip until the Strava secrets are added
+        if: env.HAS_STRAVA != 'true'
+        run: echo "::notice::STRAVA_REFRESH_TOKEN is not set; skipping."
       - uses: actions/checkout@v4
+        if: env.HAS_STRAVA == 'true'
       - uses: actions/setup-node@v4
+        if: env.HAS_STRAVA == 'true'
         with:
           node-version: 24
       # raw Strava tracks stay in the Actions cache, never in the repo
       - uses: actions/cache@v4
+        if: env.HAS_STRAVA == 'true'
         with:
           path: .data/strava
           key: strava-${{ github.run_id }}
           restore-keys: strava-
       - name: Sync from Strava and recompute coverage
+        if: env.HAS_STRAVA == 'true'
         env:
           STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
@@ -35,6 +44,7 @@ jobs:
           node scripts/walks/check.ts
           node scripts/walks/sync.ts
       - name: Commit if the walks changed
+        if: env.HAS_STRAVA == 'true'
         run: |
           if git diff --quiet -- src/data/walks.json; then echo "No change."; exit 0; fi
           git config user.name "walks-sync[bot]"
