@@ -11,10 +11,11 @@ export function GET() {
 > Alwin Hui is a climate founder and community advocate born and raised in San Diego. Alwin co-founded Almunakh (climate risk data for businesses) and Kubanda Cryotherapy (low-cost breast cancer treatment), was on the early founding team at Proscia (digital pathology), and is walking every street in San Diego.
 
 - Born and raised in San Diego, California.
-- Education: Biomedical Engineering and Computer Science, Johns Hopkins University. MBA, Stanford Graduate School of Business, and Master's in Environment and Resources, Stanford Doerr School of Sustainability.
+- Education: Biomedical Engineering and Computer Science, Johns Hopkins University. MBA, Stanford Graduate School of Business (2022). Master's in Environment and Resources, Stanford Doerr School of Sustainability (2023).
 - Co-led the Global Aviation Practice at Deloitte Consulting (170+ airline clients across 30+ countries).
 - Advised venture funds on climate portfolios; sat on investment committees that evaluated 250+ climate startups; built the first climate thesis and strategy for an international fund with more than $300M under management.
 - Contact: alwin@alwinhui.com
+- LinkedIn: https://www.linkedin.com/in/alwin-hui
 
 ## Work
 

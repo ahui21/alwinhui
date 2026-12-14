@@ -48,6 +48,7 @@ const person = {
   url: "https://alwinhui.com",
   image: "https://alwinhui.com/images/GSBphoto-og.jpg",
   email: "mailto:alwin@alwinhui.com",
+  sameAs: ["https://www.linkedin.com/in/alwin-hui"],
   jobTitle: "Co-founder",
   worksFor: { "@type": "Organization", name: "Almunakh", url: "https://almunakh.com" },
   homeLocation: { "@type": "Place", name: "San Diego, California" },

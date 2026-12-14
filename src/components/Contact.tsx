@@ -20,6 +20,14 @@ export function Contact() {
               >
                 alwin@alwinhui.com
               </a>
+              . You can also find me on{" "}
+              <a
+                href="https://www.linkedin.com/in/alwin-hui"
+                className="text-charcoal font-medium border-b border-terracotta transition-colors hover:text-terracotta"
+              >
+                LinkedIn
+              </a>
+              .
             </p>
             <p>
               If you&rsquo;re working on climate, healthcare, education, housing,

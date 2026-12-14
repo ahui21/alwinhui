@@ -5,7 +5,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 export const metadata: Metadata = {
   title: "Now",
   alternates: { canonical: "/now/" },
-  description: "What Alwin Hui is working on right now: walking every street in San Diego, finishing at Stanford, and thinking about housing and jobs in the city.",
+  description: "What Alwin Hui is working on right now: walking every street in San Diego and thinking about housing and jobs in the city.",
 };
 
 // ────────────────────────────────────────────
@@ -15,7 +15,6 @@ const LAST_UPDATED = "April 2026";
 
 const NOW_ITEMS = [
   "Walking every street in San Diego, one neighborhood at a time. Right now, I’m working through the northern communities.",
-  "Finishing my MBA and MS at Stanford.",
   "Reading more local reporting than I ever have, mostly Voice of San Diego, inewsource, and the San Diego Union-Tribune.",
   "Thinking about housing, jobs, and what it takes for a normal family to build a life in a coastal California city in 2026.",
   "Talking with anyone working on those questions. If that’s you, email me at alwin@alwinhui.com.",

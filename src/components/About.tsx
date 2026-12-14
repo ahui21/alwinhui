@@ -41,9 +41,9 @@ export function About() {
             </p>
             <p>
               I studied Biomedical Engineering and Computer Science at Johns
-              Hopkins. At Stanford, I&rsquo;m earning an MBA from the Graduate
-              School of Business and a Master&rsquo;s in Environment and
-              Resources from the Doerr School of Sustainability.
+              Hopkins. At Stanford, I earned an MBA from the Graduate School of
+              Business in 2022 and a Master&rsquo;s in Environment and Resources
+              from the Doerr School of Sustainability in 2023.
             </p>
           </div>
         </ScrollReveal>
