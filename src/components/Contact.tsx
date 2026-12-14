@@ -24,7 +24,8 @@ export function Contact() {
             <p>
               If you&rsquo;re working on climate, healthcare, education, housing,
               or local civic issues in San Diego, I would love to hear from you.
-              The same goes if you see me out on a walk and want to say hello.
+              The same goes if there&rsquo;s a neighborhood you think I should
+              walk next, or if you see me out on a walk and want to say hello.
             </p>
           </div>
         </ScrollReveal>

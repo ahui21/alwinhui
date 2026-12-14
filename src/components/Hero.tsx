@@ -16,21 +16,22 @@ export function Hero() {
 
             <ScrollReveal delay={0.08}>
               <p className="mt-6 text-terracotta text-[clamp(1.15rem,2.2vw,1.5rem)] leading-snug font-medium tracking-[-0.01em] max-w-[32ch]">
-                I build companies in climate and health, and I&rsquo;m walking
-                every street in San Diego.
+                I build climate and health companies, and I&rsquo;m walking
+                every street in San Diego to listen to the people who live here.
               </p>
             </ScrollReveal>
 
             <ScrollReveal delay={0.16}>
               <div className="mt-8 max-w-prose text-[1.08rem] leading-relaxed text-charcoal-light space-y-5">
                 <p>
-                  For the past decade, I&rsquo;ve worked where technology,
-                  business, and public policy meet, from cancer diagnostics at
-                  Proscia to a breast cancer treatment that costs under 6% of
-                  existing options. I also co-led the Global Aviation Practice at
-                  Deloitte Consulting (170+ airline clients across 30+
-                  countries) and built the first climate strategy for an
-                  international fund with more than $300M under management.
+                  Today, I&rsquo;m a co-founder of Almunakh, which helps
+                  airlines, retailers, and tourism companies plan around climate
+                  risk. Over the past decade, I&rsquo;ve also helped build two
+                  cancer startups (Proscia and Kubanda Cryotherapy), co-led the
+                  Global Aviation Practice at Deloitte Consulting (170+ airline
+                  clients across 30+ countries), and built the first climate
+                  strategy for an international fund with more than $300M under
+                  management.
                 </p>
                 <p>
                   Right now, I&rsquo;m spending more of my time closer to home.

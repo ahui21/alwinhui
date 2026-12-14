@@ -12,12 +12,12 @@ const inter = Inter({
 });
 
 const description =
-  "Alwin Hui is a San Diego founder working in climate and health tech. Alwin co-founded Almunakh and Kubanda Cryotherapy, was on the early founding team at Proscia, and is walking every street in San Diego.";
+  "Alwin Hui is a climate founder and community advocate born and raised in San Diego. Co-founder of Almunakh, early team at Proscia, and walking every street in the city.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://alwinhui.com"),
   title: {
-    default: "Alwin Hui | Climate and health tech founder in San Diego",
+    default: "Alwin Hui | Climate founder and community advocate in San Diego",
     template: "%s | Alwin Hui",
   },
   description,
@@ -55,7 +55,7 @@ const person = {
     { "@type": "CollegeOrUniversity", name: "Johns Hopkins University" },
     { "@type": "CollegeOrUniversity", name: "Stanford University" },
   ],
-  knowsAbout: ["Climate risk", "Climate tech venture capital", "Digital pathology", "Medical devices", "Aviation", "San Diego"],
+  knowsAbout: ["Climate risk", "Climate tech venture capital", "Digital pathology", "Medical devices", "Aviation", "Public-private partnerships", "San Diego"],
   description,
 };
 

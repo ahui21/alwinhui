@@ -8,7 +8,7 @@ export function GET() {
   const visited = d.areas.filter((a) => a.walked_m > 0).length;
   const body = `# Alwin Hui
 
-> Alwin Hui is a founder from San Diego who works in climate and health tech. Alwin co-founded Almunakh (climate risk data for businesses) and Kubanda Cryotherapy (low-cost breast cancer treatment), was on the early founding team at Proscia (digital pathology), and is walking every street in San Diego.
+> Alwin Hui is a climate founder and community advocate born and raised in San Diego. Alwin co-founded Almunakh (climate risk data for businesses) and Kubanda Cryotherapy (low-cost breast cancer treatment), was on the early founding team at Proscia (digital pathology), and is walking every street in San Diego.
 
 - Born and raised in San Diego, California.
 - Education: Biomedical Engineering and Computer Science, Johns Hopkins University. MBA, Stanford Graduate School of Business, and Master's in Environment and Resources, Stanford Doerr School of Sustainability.

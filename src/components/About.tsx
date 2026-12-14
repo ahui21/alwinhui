@@ -2,20 +2,20 @@ import { ScrollReveal } from "./ScrollReveal";
 
 const builtItems = [
   {
+    label: "Climate",
+    text: `Today, I'm a co-founder of Almunakh, which turns satellite, weather, and historical loss data into risk assessments for businesses exposed to the weather. Before that, I advised venture funds on building their climate portfolios: I sat on investment committees that evaluated 250+ climate startups, advised seed and Series A companies, and built the first climate thesis and strategy for an international fund with more than $300M under management. To me, climate comes down to whether the places we love will still be livable for our kids.`,
+  },
+  {
     label: "Healthcare",
     text: `I co-founded two startups focused on cancer. Proscia builds AI-powered software that helps pathologists diagnose cancer faster and more accurately, and Kubanda Cryotherapy designed a breast cancer treatment for women in rural communities in developing countries at under 6% of the cost of existing options.`,
   },
   {
-    label: "Education",
-    text: `Earlier in my career, I worked on technology to improve educational outcomes for lower-income and at-risk students. A kid's zip code shouldn't decide how far they can go, and of all the gaps I've worked on, I think that one is amongst the most fixable.`,
-  },
-  {
-    label: "Aviation and public-private partnerships",
+    label: "Business and government",
     text: `At Deloitte Consulting, I co-led the Global Aviation Practice, working with 170+ airline clients across 30+ countries. Much of that work sat between Fortune 500 companies, federal and state governments, and the communities affected by their decisions, which taught me firsthand how large institutions actually move (and how often they don't).`,
   },
   {
-    label: "Climate",
-    text: `For the past few years, I've advised venture funds on building their climate portfolios. I've sat on investment committees that evaluated 250+ climate startups, advised seed and Series A companies, and built the first climate thesis and strategy for an international fund with more than $300M under management. To me, climate comes down to whether the places we love will still be livable for our kids, which is a question I keep coming back to.`,
+    label: "Education",
+    text: `Earlier in my career, I worked on technology to improve educational outcomes for lower-income and at-risk students. A kid's zip code shouldn't decide how far they can go, and of all the gaps I've worked on, I think that one is amongst the most fixable.`,
   },
 ];
 
@@ -74,11 +74,19 @@ export function About() {
         <ScrollReveal delay={0.08}>
           <div className="mt-8 space-y-5 text-[1.08rem] leading-[1.65] text-charcoal-light">
             <p>
-              Technology is only as useful as the people it actually serves, and
-              institutions are only as good as their accountability to the
-              communities around them. In my experience, cities are where that
-              accountability gets tested most often, which is why I&rsquo;m
-              focusing on my own.
+              Most of my career has been in business, and much of it has been
+              spent working alongside government. That experience taught me
+              that technology is only as useful as the people it actually
+              serves, and institutions are only as good as their accountability
+              to the communities around them. Cities are where that
+              accountability gets tested first, because that&rsquo;s where
+              people feel the results: in what rent costs, how long the commute
+              takes, and whether their kids can afford to stay.
+            </p>
+            <p>
+              San Diego gave my family a real shot. My hope is that it can still
+              offer the next family what it offered mine, and I want to help
+              make sure it does.
             </p>
             <p>
               I grew up in the church, and my faith shapes how I think about
