@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 const LAST_UPDATED = "April 2026";
 
 const NOW_ITEMS = [
+  "Building Almunakh, which helps airlines, retailers, and tourism companies plan around climate risk.",
   "Walking every street in San Diego, one neighborhood at a time. Right now, I’m working through the northern communities.",
   "Reading more local reporting than I ever have, mostly Voice of San Diego, inewsource, and the San Diego Union-Tribune.",
   "Thinking about housing, jobs, and what it takes for a normal family to build a life in a coastal California city in 2026.",
