@@ -3,7 +3,7 @@ import { ScrollReveal } from "./ScrollReveal";
 const builtItems = [
   {
     label: "Climate",
-    text: `Today, I'm a co-founder of Almunakh, which turns satellite, weather, and historical loss data into risk assessments for businesses exposed to the weather. Before that, I advised venture funds on building their climate portfolios: I sat on investment committees that evaluated 250+ climate startups, advised seed and Series A companies, and built the first climate thesis and strategy for an international fund with more than $300M under management. To me, climate comes down to whether the places we love will still be livable for our kids.`,
+    text: `Today, I’m a co-founder of Almunakh, which turns satellite, weather, and historical loss data into risk assessments for businesses exposed to the weather. Before that, I advised venture funds on building their climate portfolios: I sat on investment committees that evaluated 250+ climate startups, advised seed and Series A companies, and built the first climate thesis and strategy for an international fund with more than $300M under management. To me, climate comes down to whether the places we love will still be livable for our kids.`,
   },
   {
     label: "Healthcare",
@@ -11,11 +11,11 @@ const builtItems = [
   },
   {
     label: "Business and government",
-    text: `At Deloitte Consulting, I co-led the Global Aviation Practice, working with 170+ airline clients across 30+ countries. Much of that work sat between Fortune 500 companies, federal and state governments, and the communities affected by their decisions, which taught me firsthand how large institutions actually move (and how often they don't).`,
+    text: `At Deloitte Consulting, I co-led the Global Aviation Practice, working with 170+ airline clients across 30+ countries. Much of that work sat between Fortune 500 companies, federal and state governments, and the communities affected by their decisions, which taught me firsthand how large institutions actually move (and how often they don’t).`,
   },
   {
     label: "Education",
-    text: `Earlier in my career, I worked on technology to improve educational outcomes for lower-income and at-risk students. A kid's zip code shouldn't decide how far they can go, and of all the gaps I've worked on, I think that one is amongst the most fixable.`,
+    text: `Earlier in my career, I worked on technology to improve educational outcomes for lower-income and at-risk students. A kid’s zip code shouldn’t decide how far they can go, and of all the gaps I’ve worked on, I think that one is amongst the most fixable.`,
   },
 ];
 

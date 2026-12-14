@@ -22,7 +22,7 @@ export const projects: Project[] = [
     years: "2025–present",
     accent: "sage",
     image: { src: "/projects/almunakh.webp", alt: "A field worker in a hard hat taking notes on a clipboard under storm clouds", position: "30% center" },
-    detail: "Almunakh turns satellite, weather, and historical loss data into risk assessments for businesses whose operations are exposed to the weather. We started with airlines, where a single weather event can cascade into millions of dollars in delays, and have since expanded into retail and tourism. The product pairs predictive models with an executive dashboard that shows how exposure changes day to day, flags early warnings, and recommends ways to adapt. As a co-founder, I'm building it from the ground up, from the product and early model architecture to our first customer relationships.",
+    detail: "Almunakh turns satellite, weather, and historical loss data into risk assessments for businesses whose operations are exposed to the weather. We started with airlines, where a single weather event can cascade into millions of dollars in delays, and have since expanded into retail and tourism. The product pairs predictive models with an executive dashboard that shows how exposure changes day to day, flags early warnings, and recommends ways to adapt. As a co-founder, I’m building it from the ground up, from the product and early model architecture to our first customer relationships.",
     links: [{"label": "almunakh.com", "href": "https://almunakh.com"}],
   },
   {
@@ -33,7 +33,7 @@ export const projects: Project[] = [
     role: "Early founding team",
     years: "2014–2018",
     accent: "terracotta",
-    image: { src: "/projects/proscia.webp", alt: "Proscia's Concentriq platform scoring PD-L1 expression on a tissue sample" },
+    image: { src: "/projects/proscia.webp", alt: "Proscia’s Concentriq platform scoring PD-L1 expression on a tissue sample" },
     detail: "Proscia builds Concentriq, an enterprise digital pathology platform that helps pathologists and life sciences teams detect cancer faster and more accurately. As part of the early founding team, I helped take the company from an idea in a Johns Hopkins dorm room to an FDA-cleared product used every day by pharma companies, CROs, and academic medical centers. My work spanned product, early engineering, and the first commercial relationships. In 2026, customers rated Proscia #1 in the Best in KLAS awards.",
     links: [{"label": "proscia.com", "href": "https://proscia.com"}],
   },

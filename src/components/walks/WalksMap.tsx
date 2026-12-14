@@ -20,7 +20,7 @@ export function WalksMap({ areas, walked }: { areas: Area[]; walked: string[] })
       if (dead || !el.current) return;
       map = L.map(el.current, { scrollWheelZoom: false });
       map.attributionControl.setPrefix(false);
-      L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19 }).addTo(map);
+      L.tileLayer(TILES, { attribution: ATTR, maxZoom: 19, detectRetina: true }).addTo(map);
 
       const maxPct = Math.max(...areas.map((a) => a.pct), 1);
       for (const a of areas) {

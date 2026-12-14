@@ -67,15 +67,15 @@ export function Hero() {
             </ScrollReveal>
           </div>
 
-          <ScrollReveal delay={0.12} className="hidden lg:block">
+          <ScrollReveal delay={0.12} className="order-first lg:order-none">
             <Image
               src="/images/GSBphoto-og.jpg"
               alt="Alwin Hui"
               width={1200}
               height={1200}
               priority
-              sizes="320px"
-              className="w-full max-w-[320px] aspect-[4/5] object-cover rounded-sm"
+              sizes="(min-width: 1024px) 320px, 224px"
+              className="w-40 sm:w-56 lg:w-full lg:max-w-[320px] aspect-[4/5] object-cover rounded-sm"
             />
           </ScrollReveal>
         </div>
