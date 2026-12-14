@@ -3,15 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import type { Project } from "./projects";
-import { AlmunakhPreview } from "./previews/AlmunakhPreview";
-import { ProsciaPreview } from "./previews/ProsciaPreview";
-import { KubandaPreview } from "./previews/KubandaPreview";
-
-const previewMap = {
-  almunakh: AlmunakhPreview,
-  proscia: ProsciaPreview,
-  kubanda: KubandaPreview,
-} as const;
+import { ProjectVisual } from "./ProjectVisual";
 
 interface ProjectModalProps {
   project: Project | null;
@@ -66,7 +58,9 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </svg>
             </button>
 
-            <ModalPreview id={project.id} />
+            <div className="relative w-full aspect-[16/8] overflow-hidden bg-cream-dark">
+              <ProjectVisual project={project} sizes="(min-width: 768px) 768px, 100vw" />
+            </div>
 
             <div className="px-6 sm:px-10 pt-7 pb-9">
               <div className="flex items-baseline justify-between gap-4 flex-wrap">
@@ -136,12 +130,4 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   );
 }
 
-function ModalPreview({ id }: { id: string }) {
-  const Preview = previewMap[id as keyof typeof previewMap];
-  if (!Preview) return null;
-  return (
-    <div className="relative w-full aspect-[16/8] overflow-hidden">
-      <Preview />
-    </div>
-  );
-}
+

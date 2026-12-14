@@ -4,15 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { projects, type Project } from "./projects";
 import { ProjectModal } from "./ProjectModal";
-import { AlmunakhPreview } from "./previews/AlmunakhPreview";
-import { ProsciaPreview } from "./previews/ProsciaPreview";
-import { KubandaPreview } from "./previews/KubandaPreview";
-
-const previewMap = {
-  almunakh: AlmunakhPreview,
-  proscia: ProsciaPreview,
-  kubanda: KubandaPreview,
-} as const;
+import { ProjectVisual } from "./ProjectVisual";
 
 export function PortfolioCarousel() {
   const [active, setActive] = useState<Project | null>(null);
@@ -99,8 +91,6 @@ function ProjectCard({
   project: Project;
   onOpen: () => void;
 }) {
-  const Preview = previewMap[project.id as keyof typeof previewMap];
-
   return (
     <motion.button
       data-card
@@ -111,7 +101,7 @@ function ProjectCard({
       aria-label={`Open ${project.name} details`}
     >
       <div className="relative aspect-[5/3] rounded-sm overflow-hidden border border-rule bg-cream-dark shadow-sm group-hover:shadow-md transition-shadow">
-        <Preview />
+        <ProjectVisual project={project} sizes="(min-width: 640px) 440px, 82vw" />
         {/* Hover overlay */}
         <div className="absolute inset-0 bg-charcoal/0 group-hover:bg-charcoal/10 transition-colors" />
         <div className="absolute bottom-3 right-3 flex items-center gap-1.5 text-[10px] tracking-[0.18em] uppercase text-white/0 group-hover:text-white/85 transition-colors bg-charcoal/0 group-hover:bg-charcoal/40 px-2 py-1 rounded-sm backdrop-blur-[1px]">
