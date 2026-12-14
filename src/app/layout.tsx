@@ -40,8 +40,8 @@ export const metadata: Metadata = {
 };
 
 const person = {
-  "@context": "https://schema.org",
   "@type": "Person",
+  "@id": "https://alwinhui.com/#person",
   name: "Alwin Hui",
   url: "https://alwinhui.com",
   image: "https://alwinhui.com/images/GSBphoto-og.jpg",
@@ -58,6 +58,15 @@ const person = {
   description,
 };
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    person,
+    { "@type": "WebSite", "@id": "https://alwinhui.com/#website", url: "https://alwinhui.com", name: "Alwin Hui", publisher: { "@id": "https://alwinhui.com/#person" } },
+    { "@type": "ProfilePage", "@id": "https://alwinhui.com/#profile", url: "https://alwinhui.com", name: "Alwin Hui", mainEntity: { "@id": "https://alwinhui.com/#person" }, isPartOf: { "@id": "https://alwinhui.com/#website" } },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -68,10 +77,16 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-charcoal focus:text-cream focus:px-4 focus:py-2 focus:rounded-sm"
+        >
+          Skip to content
+        </a>
         <Nav />
-        <main className="flex-1">{children}</main>
+        <main id="main" className="flex-1">{children}</main>
         <Footer />
         <SiteAnalytics />
       </body>

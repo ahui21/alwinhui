@@ -29,7 +29,8 @@ ${projects.map((p) => `- [${p.name}](${new URL(p.links?.[0]?.href ?? "/#portfoli
 
 - [Home](https://alwinhui.com/): background, work, and contact
 - [Now](https://alwinhui.com/now/): what Alwin is working on right now
-- [Resume (PDF)](https://alwinhui.com/resume.pdf)
+- [LinkedIn](https://www.linkedin.com/in/alwin-hui)
+- [San Diego elections](https://alwinhui.com/elections/san-diego/): how San Diego County has voted since 1976, across 104 cities and neighborhoods
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

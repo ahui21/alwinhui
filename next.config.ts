@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   async headers() {
     // Keep the standalone /pokeredge/ app out of search results for Alwin's name.
-    // Also keep the District 5 and 6 briefings out of search; the rest of /elections/ stays public.
+    // Also keep the District 5 and 6 briefings and the pre-2020 site (/OLD/) out of search; the rest of /elections/ stays public.
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
-    return ["/pokeredge/:path*", "/elections/d5/:path*", "/elections/kentlee/:path*"].map((source) => ({ source, headers: noindex }));
+    return ["/pokeredge/:path*", "/elections/d5/:path*", "/elections/kentlee/:path*", "/OLD/:path*"].map((source) => ({ source, headers: noindex }));
   },
   async rewrites() {
     // after pages and public files: /x/ or /x/y/ -> public/x/y/index.html
