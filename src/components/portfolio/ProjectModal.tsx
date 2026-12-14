@@ -5,13 +5,11 @@ import { useEffect } from "react";
 import type { Project } from "./projects";
 import { AlmunakhPreview } from "./previews/AlmunakhPreview";
 import { ProsciaPreview } from "./previews/ProsciaPreview";
-import { PokerEdgePreview } from "./previews/PokerEdgePreview";
 import { KubandaPreview } from "./previews/KubandaPreview";
 
 const previewMap = {
   almunakh: AlmunakhPreview,
   proscia: ProsciaPreview,
-  pokeredge: PokerEdgePreview,
   kubanda: KubandaPreview,
 } as const;
 

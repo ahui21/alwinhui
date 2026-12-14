@@ -88,8 +88,7 @@ export function About() {
               I grew up in the church, and my faith shapes how I think about
               service, humility, and showing up for the people around you.
               I&rsquo;m a lifelong San Diegan. When I&rsquo;m not working
-              I&rsquo;m at a concert, on a mountain, traveling somewhere new, or
-              losing a modest amount of money at a poker table.
+              I&rsquo;m at a concert, on a mountain, or traveling somewhere new.
             </p>
           </div>
         </ScrollReveal>

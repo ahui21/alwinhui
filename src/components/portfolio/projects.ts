@@ -43,21 +43,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    id: "pokeredge",
-    name: "PokerEdgeAI",
-    tagline: "A live edge for the poker games I'm in.",
-    blurb:
-      "Personal hand-history analytics dashboard — leak detection, opponent profiles, live game tracking.",
-    role: "Solo build",
-    years: "2025 — present",
-    accent: "charcoal",
-    detail:
-      "PokerEdgeAI is a personal analytics tool I built to crush the home games and live cash games I play. It ingests hand histories from PokerNow and PokerStars, parses them into a Postgres schema, and surfaces the things that actually move win-rate: opponent tendency profiles, leak identification across positions and street types, profit curves, and a live hand-replayer for post-session review. The stack is React/Vite + Express + Prisma on Railway. I treat it as both a useful product and a sandbox for trying new ideas — it's where I try the next pattern before introducing it elsewhere.",
-    links: [
-      { label: "Open the dashboard", href: "/pokeredge/" },
-    ],
-  },
-  {
     id: "kubanda",
     name: "Kubanda Cryotherapy",
     tagline: "Breast cancer treatment for the rest of the world.",

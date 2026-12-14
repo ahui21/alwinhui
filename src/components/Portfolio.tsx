@@ -23,9 +23,8 @@ export function Portfolio() {
 
           <ScrollReveal delay={0.12}>
             <p className="mt-6 text-[1.05rem] leading-[1.65] text-charcoal-light">
-              A few of the things I&rsquo;ve been part of — across health,
-              climate, and a side project that started as a way to win at poker
-              night. Click any card to see the longer story and where to find
+              A few of the things I&rsquo;ve been part of — across health
+              and climate. Click any card to see the longer story and where to find
               it.
             </p>
           </ScrollReveal>
