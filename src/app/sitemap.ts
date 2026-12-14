@@ -1,0 +1,14 @@
+import type { MetadataRoute } from "next";
+import { walksData } from "@/lib/walks";
+
+const base = "https://alwinhui.com";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const walksUpdated = walksData.updated ? new Date(walksData.updated) : new Date();
+  return [
+    { url: `${base}/`, changeFrequency: "monthly", priority: 1 },
+    { url: `${base}/walks/`, lastModified: walksUpdated, changeFrequency: "daily", priority: 0.8 },
+    { url: `${base}/now/`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/resume.pdf`, changeFrequency: "yearly", priority: 0.5 },
+  ];
+}

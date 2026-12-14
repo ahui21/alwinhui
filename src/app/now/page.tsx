@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 export const metadata: Metadata = {
-  title: "Now — Alwin Hui",
+  title: "Now",
+  alternates: { canonical: "/now/" },
   description: "What Alwin Hui is working on right now: walking every street in San Diego, finishing at Stanford, and thinking about housing and jobs in the city.",
 };
 

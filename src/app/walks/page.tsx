@@ -6,9 +6,11 @@ import { WalkCard } from "@/components/walks/WalkCard";
 import { fmtDate, fmtDuration, fmtMi, fmtPct, miles, pct, walksData as d } from "@/lib/walks";
 
 export const metadata: Metadata = {
-  title: "All Walks with Alwin — Alwin Hui",
+  title: "All Walks with Alwin",
   description:
-    "Every street. Every neighborhood. On foot. Walking every street in San Diego.",
+    "Alwin Hui is walking every street in San Diego. A live map of every street walked, coverage by neighborhood, and a card for each walk, updated nightly from Strava.",
+  alternates: { canonical: "/walks/" },
+  openGraph: { url: "/walks/", images: ["/walks/export/all/square/"] },
 };
 
 const LATEST = 12; // cards; older walks collapse into a list

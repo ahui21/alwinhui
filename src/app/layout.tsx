@@ -11,23 +11,52 @@ const inter = Inter({
   display: "swap",
 });
 
+const description =
+  "Alwin Hui is a San Diego founder working in climate and health tech. Alwin co-founded Almunakh and Kubanda Cryotherapy, was on the early founding team at Proscia, and is walking every street in San Diego.";
+
 export const metadata: Metadata = {
-  title: "Alwin Hui — Technology for Good",
-  description:
-    "I build things that help people — from cancer diagnostics to climate resilience to walking every street in San Diego.",
+  metadataBase: new URL("https://alwinhui.com"),
+  title: {
+    default: "Alwin Hui | Climate and health tech founder in San Diego",
+    template: "%s | Alwin Hui",
+  },
+  description,
+  authors: [{ name: "Alwin Hui", url: "https://alwinhui.com" }],
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Alwin Hui",
-    description:
-      "I build things that help people — and I'm most interested in what we build next.",
-    url: "https://alwinhui.com",
+    description,
+    url: "/",
+    siteName: "Alwin Hui",
     type: "profile",
+    firstName: "Alwin",
+    lastName: "Hui",
+    images: [{ url: "/images/GSBphoto-og.jpg", width: 1200, height: 1200, alt: "Alwin Hui" }],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "Alwin Hui",
-    description:
-      "I build things that help people — and I'm most interested in what we build next.",
+    description,
+    images: ["/images/GSBphoto-og.jpg"],
   },
+};
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Alwin Hui",
+  url: "https://alwinhui.com",
+  image: "https://alwinhui.com/images/GSBphoto-og.jpg",
+  email: "mailto:alwin@alwinhui.com",
+  jobTitle: "Co-founder",
+  worksFor: { "@type": "Organization", name: "Almunakh", url: "https://almunakh.com" },
+  homeLocation: { "@type": "Place", name: "San Diego, California" },
+  alumniOf: [
+    { "@type": "CollegeOrUniversity", name: "Johns Hopkins University" },
+    { "@type": "CollegeOrUniversity", name: "Stanford University" },
+  ],
+  knowsAbout: ["Climate risk", "Climate tech venture capital", "Digital pathology", "Medical devices", "Aviation", "San Diego"],
+  description,
 };
 
 export default function RootLayout({
@@ -38,6 +67,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }}
+        />
         <Nav />
         <main className="flex-1">{children}</main>
         <Footer />
