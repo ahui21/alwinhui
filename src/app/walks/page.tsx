@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     "Alwin Hui is walking every street in San Diego. A live map of every street walked, coverage by neighborhood, and a card for each walk, updated nightly from Strava.",
   alternates: { canonical: "/walks/" },
   openGraph: { url: "/walks/", images: ["/walks/export/all/square/"] },
+  twitter: { card: "summary_large_image", images: ["/walks/export/all/square/"] },
 };
 
 const LATEST = 12; // cards; older walks collapse into a list

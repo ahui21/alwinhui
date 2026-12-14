@@ -31,13 +31,11 @@ export const metadata: Metadata = {
     type: "profile",
     firstName: "Alwin",
     lastName: "Hui",
-    images: [{ url: "/images/GSBphoto-og.jpg", width: 1200, height: 1200, alt: "Alwin Hui" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Alwin Hui",
     description,
-    images: ["/images/GSBphoto-og.jpg"],
   },
 };
 

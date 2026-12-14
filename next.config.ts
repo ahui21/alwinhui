@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // after pages and public files: /x/ or /x/y/ -> public/x/y/index.html
-    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/:path+/", destination: "/:path+/index.html" }] };
+    // iOS and some crawlers ask for these fixed paths before reading the page's icon tags.
+    const touchIcon = ["/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"].map((source) => ({ source, destination: "/apple-icon.png" }));
+    return { beforeFiles: [], afterFiles: touchIcon, fallback: [{ source: "/:path+/", destination: "/:path+/index.html" }] };
   },
 };
 
