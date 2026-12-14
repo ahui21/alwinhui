@@ -43,8 +43,8 @@ export function PortfolioCarousel() {
     <>
       <div className="relative">
         {/* Edge fades */}
-        <div className="pointer-events-none absolute left-0 top-0 bottom-2 w-8 bg-gradient-to-r from-cream to-transparent z-10" />
-        <div className="pointer-events-none absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-cream to-transparent z-10" />
+        {canPrev && <div className="pointer-events-none absolute left-0 top-0 bottom-2 w-8 bg-gradient-to-r from-cream to-transparent z-10" />}
+        {canNext && <div className="pointer-events-none absolute right-0 top-0 bottom-2 w-8 bg-gradient-to-l from-cream to-transparent z-10" />}
 
         {/* Arrows */}
         <button
@@ -70,7 +70,7 @@ export function PortfolioCarousel() {
 
         <div
           ref={scrollerRef}
-          className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-6 sm:-mx-8 px-6 sm:px-8 scroll-smooth"
+          className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-6 sm:scroll-px-8 pb-4 -mx-6 sm:-mx-8 px-6 sm:px-8 scroll-smooth"
           style={{ scrollbarWidth: "none" }}
         >
           {projects.map((p) => (
