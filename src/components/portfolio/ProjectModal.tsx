@@ -44,7 +44,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label={`${project.name} — project details`}
+          aria-label={`${project.name} project details`}
         >
           <div className="absolute inset-0 bg-charcoal/65 backdrop-blur-sm" />
 

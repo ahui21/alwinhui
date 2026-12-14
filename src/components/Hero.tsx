@@ -1,6 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ScrollReveal } from "./ScrollReveal";
-import { ImagePlaceholder } from "./ImagePlaceholder";
 
 export function Hero() {
   return (
@@ -15,28 +15,29 @@ export function Hero() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.08}>
-              <p className="mt-6 text-terracotta text-[clamp(1.15rem,2.2vw,1.5rem)] leading-snug font-medium tracking-[-0.01em] max-w-[28ch]">
-                I build things that help people — and I&rsquo;m most interested
-                in what we build next.
+              <p className="mt-6 text-terracotta text-[clamp(1.15rem,2.2vw,1.5rem)] leading-snug font-medium tracking-[-0.01em] max-w-[32ch]">
+                I build companies in climate and health, and I&rsquo;m walking
+                every street in San Diego.
               </p>
             </ScrollReveal>
 
             <ScrollReveal delay={0.16}>
               <div className="mt-8 max-w-prose text-[1.08rem] leading-relaxed text-charcoal-light space-y-5">
                 <p>
-                  For the past decade I&rsquo;ve worked at the intersection of
-                  technology, business, and public good — building cancer
-                  diagnostics, low-cost treatments for women in rural
-                  communities, education tools for at-risk students, and climate
-                  strategies for funds managing hundreds of millions of dollars.
-                  The throughline has always been the same: technology and systems
-                  are only as good as the people they serve.
+                  For the past decade, I&rsquo;ve worked where technology,
+                  business, and public policy meet, from cancer diagnostics at
+                  Proscia to a breast cancer treatment that costs under 6% of
+                  existing options. I also co-led the Global Aviation Practice at
+                  Deloitte Consulting (170+ airline clients across 30+
+                  countries) and built the first climate strategy for an
+                  international fund with more than $300M under management.
                 </p>
                 <p>
-                  Right now I&rsquo;m spending more time closer to home, walking
-                  the streets of my own city, listening to neighbors, and
-                  thinking about what it actually takes to build communities
-                  where the next generation can thrive.
+                  Right now, I&rsquo;m spending more of my time closer to home.
+                  I&rsquo;m walking every street in the city I grew up in,
+                  talking with the people who live there, and trying to
+                  understand what it actually takes for a normal family to build
+                  a life in San Diego today.
                 </p>
               </div>
             </ScrollReveal>
@@ -59,17 +60,21 @@ export function Hero() {
                   href="#contact"
                   className="inline-flex items-center px-6 py-2.5 text-muted text-sm font-medium transition-colors hover:text-charcoal underline underline-offset-4 decoration-rule"
                 >
-                  Follow Along
+                  Get in touch
                 </Link>
               </div>
             </ScrollReveal>
           </div>
 
           <ScrollReveal delay={0.12} className="hidden lg:block">
-            <ImagePlaceholder
-              caption="Portrait of Alwin — replace with final asset"
-              aspectRatio="4/5"
-              className="w-full max-w-[320px]"
+            <Image
+              src="/images/GSBphoto-og.jpg"
+              alt="Alwin Hui"
+              width={1200}
+              height={1200}
+              priority
+              sizes="320px"
+              className="w-full max-w-[320px] aspect-[4/5] object-cover rounded-sm"
             />
           </ScrollReveal>
         </div>

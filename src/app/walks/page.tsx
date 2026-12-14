@@ -33,22 +33,24 @@ export default function WalksPage() {
 
           <ScrollReveal delay={0.06}>
             <p className="mt-4 text-terracotta text-[clamp(1.1rem,2vw,1.35rem)] leading-snug font-medium tracking-[-0.005em]">
-              Every street. Every neighborhood. On foot.
+              Every street in San Diego, on foot.
             </p>
           </ScrollReveal>
 
           <ScrollReveal delay={0.12}>
             <div className="mt-10 space-y-5 text-[1.08rem] leading-[1.65] text-charcoal-light">
-              <p>I&rsquo;m walking every street in San Diego.</p>
               <p>
-                Not as a stunt, and not in a hurry. Just a commitment to actually
-                show up in every neighborhood of the city I grew up in — to see it
-                at walking pace, meet the people who live there, and pay attention
-                to what&rsquo;s working and what isn&rsquo;t. The fancy word for
-                this is &ldquo;ethnography.&rdquo; The honest word is{" "}
-                <em>listening</em>.
+                I&rsquo;m walking every street in San Diego, the city I grew up
+                in. It isn&rsquo;t a stunt, and I&rsquo;m not in a hurry. The goal
+                is to see every neighborhood at walking pace, meet the people who
+                live there, and pay attention to what&rsquo;s working and what
+                isn&rsquo;t. The academic word for this is &ldquo;ethnography&rdquo;,
+                but for me, it mostly means listening.
               </p>
-              <p>The map updates every night from Strava.</p>
+              <p>
+                The map below updates every night from Strava. Each walk gets its
+                own card, with square and Story-sized images you can download.
+              </p>
             </div>
           </ScrollReveal>
         </div>

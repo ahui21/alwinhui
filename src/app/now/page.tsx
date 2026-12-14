@@ -4,7 +4,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 
 export const metadata: Metadata = {
   title: "Now — Alwin Hui",
-  description: "What I'm working on right now.",
+  description: "What Alwin Hui is working on right now: walking every street in San Diego, finishing at Stanford, and thinking about housing and jobs in the city.",
 };
 
 // ────────────────────────────────────────────
@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 const LAST_UPDATED = "April 2026";
 
 const NOW_ITEMS = [
-  "Walking San Diego, neighborhood by neighborhood. Currently working through the northern communities.",
+  "Walking every street in San Diego, one neighborhood at a time. Right now, I’m working through the northern communities.",
   "Finishing my MBA and MS at Stanford.",
-  "Reading more local reporting — Voice of San Diego, inewsource, the San Diego Union-Tribune — than I ever have.",
+  "Reading more local reporting than I ever have, mostly Voice of San Diego, inewsource, and the San Diego Union-Tribune.",
   "Thinking about housing, jobs, and what it takes for a normal family to build a life in a coastal California city in 2026.",
-  "Open to conversations with anyone working on those questions.",
+  "Talking with anyone working on those questions. If that’s you, email me at alwin@alwinhui.com.",
 ];
 // ────────────────────────────────────────────
 
@@ -38,11 +38,11 @@ export default function NowPage() {
         </ScrollReveal>
 
         <ScrollReveal delay={0.1}>
-          <ul className="mt-10 space-y-5">
+          <ul className="mt-10 space-y-5 list-disc pl-5 marker:text-muted-light">
             {NOW_ITEMS.map((item, i) => (
               <li
                 key={i}
-                className="text-[1.08rem] leading-[1.65] text-charcoal-light pl-5 border-l-2 border-rule"
+                className="text-[1.08rem] leading-[1.65] text-charcoal-light pl-1"
               >
                 {item}
               </li>
@@ -61,7 +61,7 @@ export default function NowPage() {
             >
               now page
             </a>
-            , updated whenever the list changes meaningfully.
+            , which I update whenever the list changes in a meaningful way.
           </p>
         </ScrollReveal>
 

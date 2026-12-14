@@ -17,15 +17,14 @@ export function Portfolio() {
 
           <ScrollReveal delay={0.06}>
             <p className="mt-4 text-terracotta text-[clamp(1.1rem,2vw,1.35rem)] leading-snug font-medium tracking-[-0.005em]">
-              Projects I&rsquo;ve built or helped build.
+              Companies and projects I&rsquo;ve built or helped build.
             </p>
           </ScrollReveal>
 
           <ScrollReveal delay={0.12}>
             <p className="mt-6 text-[1.05rem] leading-[1.65] text-charcoal-light">
-              A few of the things I&rsquo;ve been part of — across health
-              and climate. Click any card to see the longer story and where to find
-              it.
+              Click any card for the longer story, my role, and where to find
+              the project today.
             </p>
           </ScrollReveal>
         </div>
