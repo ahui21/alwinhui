@@ -19,7 +19,7 @@ export function GET() {
 
 ## Work
 
-${projects.map((p) => `- [${p.name}](${p.links?.[0]?.href ?? "https://alwinhui.com/#portfolio"}): ${p.role}, ${p.years}. ${p.detail}`).join("\n")}
+${projects.map((p) => `- [${p.name}](${new URL(p.links?.[0]?.href ?? "/#portfolio", "https://alwinhui.com")}): ${p.role}, ${p.years}. ${p.detail}`).join("\n")}
 
 ## Walks
 
