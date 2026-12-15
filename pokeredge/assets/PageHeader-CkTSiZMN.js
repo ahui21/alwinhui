@@ -1,1 +1,0 @@
-import{j as s}from"./index-DpEoK7U6.js";function l({title:i,meta:a,children:e,as:p="h1"}){return s.jsxs("div",{className:"ui-ph",children:[s.jsx(p,{className:"ui-ph__title",children:i}),a&&s.jsx("span",{className:"ui-ph__meta",children:a}),s.jsx("span",{className:"ui-ph__sp"}),e&&s.jsx("div",{className:"ui-ph__ctl",children:e})]})}export{l as P};
