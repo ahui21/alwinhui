@@ -15,7 +15,11 @@ const nextConfig: NextConfig = {
     // after pages and public files: /x/ or /x/y/ -> public/x/y/index.html
     // iOS and some crawlers ask for these fixed paths before reading the page's icon tags.
     const touchIcon = ["/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"].map((source) => ({ source, destination: "/apple-icon.png" }));
-    return { beforeFiles: [], afterFiles: touchIcon, fallback: [{ source: "/:path+/", destination: "/:path+/index.html" }] };
+    // PokerEdge is a single-page app: any /pokeredge/ path that isn't a real file (/pokeredge/gamerecap/,
+    // a /pokeredge/share/<id>/<sig>/ link) gets its index.html and the app's router takes it from there.
+    // This replaces the GitHub Pages 404.html redirect, which Vercel never serves.
+    const pokeredge = { source: "/pokeredge/:path+/", destination: "/pokeredge/index.html" };
+    return { beforeFiles: [], afterFiles: touchIcon, fallback: [pokeredge, { source: "/:path+/", destination: "/:path+/index.html" }] };
   },
 };
 
