@@ -40,7 +40,7 @@ function verify(g: Graph, area: number, miles: number, done: Set<number>, places
   }
   assert.equal(ends.length - got.size, plan.unreachable, "every node is on some loop or reported");
   assert.ok(plan.loops[0].miles <= miles * 1.03 + 0.1, `today's loop fits the time (${plan.loops[0].miles.toFixed(2)} of ${miles})`);
-  for (const p of places.filter((x) => x.kind === "station" && (x as { area?: number }).area === (warm ? area : undefined))) assert.ok(plan.loops.some((l) => l.places.some((x) => x.id === p.id)), `${p.name} is on a loop`);
+  for (const p of places.filter((x) => x.kind !== "landmark" && (x as { area?: number }).area === (warm ? area : undefined))) assert.ok(plan.loops.some((l) => l.places.some((x) => x.id === p.id)), `${p.name} is on a loop`);
   if (park) assert.ok(dist(plan.loops[0].line[0], park) < 300, "today's loop starts at the car");
   const sum = plan.loops.reduce((s, l) => s + l.miles, 0);
   console.log(`${plan.area}: today ${plan.loops[0].miles.toFixed(1)} of ${miles.toFixed(1)} mi, ${plan.loops[0].nodes} nodes; ${plan.loops.length} loops, ${sum.toFixed(1)} mi in all (${plan.milesLeftWithout.toFixed(1)} with long walks only), ${plan.unreachable} unreachable, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -33,7 +33,7 @@ export async function addActivities(list: Activity[]) {
   }
 }
 
-// Fire stations checked off by hand: id -> date.
+// Fire stations and city work yards checked off by hand: id -> date.
 const VISITS = "walks:stations", VISITS_FILE = ".data/walks-admin/stations.json";
 export async function readVisits(): Promise<Record<string, string>> {
   if (redis) return (await redis.hgetall<Record<string, string>>(VISITS)) ?? {};

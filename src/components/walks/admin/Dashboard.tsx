@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { decodePolyline, type LatLng } from "@/lib/geo";
 import { AdminMap, same } from "./AdminMap";
-import type { AreaDetail, AreaRow, Data, LoopRow, PlanResult } from "./types";
+import type { AreaDetail, AreaRow, Data, LoopRow, PlanResult, Station } from "./types";
 
 const n = (x: number, d = 0) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (a: number, b: number) => { const p = b ? (100 * a) / b : 0; return `${p >= 99.95 ? (a === b ? "100" : "99.9") : p >= 10 || p === 0 ? p.toFixed(0) : p.toFixed(1)}%`; };
@@ -12,6 +12,17 @@ const hm = (min: number) => { const h = Math.floor(Math.round(min) / 60), m = Ma
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const TIMES = Array.from({ length: 47 }, (_, i) => 20 + 10 * i); // 20 minutes to 8 hours
 const SAVED = "walk-plan";
+
+// places to check off by hand
+const KINDS = ["station", "yard"] as const;
+type Kind = (typeof KINDS)[number];
+const LABEL: Record<Kind, { one: string; many: string; cap: string }> = {
+  station: { one: "Fire station", many: "fire stations", cap: "Fire stations" },
+  yard: { one: "City work yard", many: "city work yards", cap: "City work yards" },
+};
+const of = (xs: Station[], k: string) => xs.filter((s) => s.kind === k);
+const short = (s: Station) => s.name.replace(/^.*Fire Station /, "");
+const progressOf = (xs: Station[], k: Kind) => { const all = of(xs, k), seen = all.filter((s) => s.visited).length; return `${seen} visited, ${all.length - seen} to go.`; };
 
 const card = "rounded-sm border border-rule bg-white/60 p-4";
 const btn = "inline-flex min-h-11 items-center justify-center rounded-sm px-4 font-medium disabled:opacity-60";
@@ -33,7 +44,7 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState(""), [syncing, setSyncing] = useState(false);
   const [hover, setHover] = useState<number | null>(null), [hoverDetail, setHoverDetail] = useState<{ id: number; detail: AreaDetail } | null>(null);
   const [spot, setSpot] = useState<LatLng | null>(null), [picking, setPicking] = useState(false);
-  const [checks, setChecks] = useState<Record<string, string | null>>({}); // stations just ticked, until the server has them
+  const [checks, setChecks] = useState<Record<string, string | null>>({}); // places just ticked, until the server has them
   const data = useMemo(() => ({ ...given, stations: given.stations.map((s) => (s.id in checks ? { ...s, visited: checks[s.id] } : s)) }), [given, checks]);
   const moved = plan !== null && loop === 0 && !same(plan.spot, spot);
   const result = useRef<HTMLDivElement>(null);
@@ -87,7 +98,7 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
     const date = done ? new Date().toLocaleDateString("en-CA") : null, was = data.stations.find((s) => s.id === id)?.visited ?? null;
     setChecks((c) => ({ ...c, [id]: date })); setNote("");
     const r = await fetch("/walks/admin/api/station/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, date }) }).catch(() => null);
-    if (!r?.ok) { setChecks((c) => ({ ...c, [id]: was })); setNote("Couldn't save that station. Try again."); }
+    if (!r?.ok) { setChecks((c) => ({ ...c, [id]: was })); setNote("Couldn't save that visit. Try again."); }
   }
 
   async function makePlan(e?: React.FormEvent) {
@@ -116,7 +127,7 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
   }
 
   const sum = useMemo(() => data.areas.reduce((s, a) => ({ done: s.done + a.done, total: s.total + a.total, miles: s.miles + a.milesLeft, walks: s.walks + a.walksLeft, started: s.started + (a.done ? 1 : 0), finished: s.finished + (a.done === a.total ? 1 : 0) }), { done: 0, total: 0, miles: 0, walks: 0, started: 0, finished: 0 }), [data]);
-  const seen = data.stations.filter((s) => s.visited).length, row = data.areas.find((a) => a.id === area) ?? null;
+  const row = data.areas.find((a) => a.id === area) ?? null;
   const last = data.activities[0];
 
   return (
@@ -135,12 +146,12 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
 
       <div className="mt-5">
         <div className="h-3 w-full overflow-hidden rounded-full bg-cream-dark" role="img" aria-label={`${pct(sum.done, sum.total)} of street nodes walked`}><div className="h-full bg-sage" style={{ width: `${(100 * sum.done) / sum.total}%` }} /></div>
-        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
           <Stat v={pct(sum.done, sum.total)} l="of the city done" />
           <Stat v={n(sum.done)} l={`of ${n(sum.total)} nodes walked`} />
           <Stat v={n(sum.miles)} l="miles left to walk (estimate)" />
           <Stat v={n(sum.walks)} l={`walks left, averaging ${n(sum.miles / Math.max(1, sum.walks), 0)} miles`} />
-          <Stat v={`${seen} of ${data.stations.length}`} l="fire stations visited" />
+          {KINDS.map((k) => <Stat key={k} v={`${of(data.stations, k).filter((s) => s.visited).length} of ${of(data.stations, k).length}`} l={`${LABEL[k].many} visited`} />)}
           <Stat v={`${sum.started} of ${data.areas.length}`} l={`neighborhoods started, ${sum.finished} finished`} />
         </dl>
       </div>
@@ -169,7 +180,7 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
             {error && <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p>}
           </form>
 
-          {plan && <div ref={result} tabIndex={-1} className="space-y-5 outline-none"><PlanView plan={plan} loop={loop} setLoop={(i) => { setLoop(i); setMile(null); }} mile={mile} setMile={setMile} stationsSeen={seen} stations={data.stations} check={checkStation} /></div>}
+          {plan && <div ref={result} tabIndex={-1} className="space-y-5 outline-none"><PlanView plan={plan} loop={loop} setLoop={(i) => { setLoop(i); setMile(null); }} mile={mile} setMile={setMile} stations={data.stations} check={checkStation} /></div>}
           {!plan && row && <AreaCard row={row} detail={detail} stations={data.stations} />}
           {!plan && !row && <Suggestions areas={data.areas} pick={pick} hover={setHover} />}
           <AreaTable areas={data.areas} stations={data.stations} hover={setHover} pick={(id) => { pick(id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
@@ -188,13 +199,13 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
       <div className="mt-12 grid gap-10 lg:grid-cols-2">
         <section>
           <h2 className="text-lg font-semibold">Fire stations</h2>
-          <p className="text-sm text-muted">{seen} visited, {data.stations.length - seen} to go. Tap a station once you&rsquo;ve stopped in; tap again to undo.</p>
+          <p className="text-sm text-muted">{progressOf(data.stations, "station")} Tap a station once you&rsquo;ve stopped in; tap again to undo.</p>
           <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5 text-center text-sm">
-            {data.stations.map((s) => (
+            {of(data.stations, "station").map((s) => (
               <li key={s.id}>
                 <button aria-pressed={!!s.visited} onClick={() => checkStation(s.id, !s.visited)} title={`${s.name}, ${s.why}${s.visited ? `, visited ${day(s.visited)}` : s.passed ? `, walked past ${day(s.passed)}` : ""}`}
                   className={`min-h-11 w-full rounded-sm border py-2 tabular-nums ${s.visited ? "border-sage bg-sage/30 font-medium" : "border-rule text-muted hover:border-charcoal"}`}>
-                  <span className="sr-only">Station </span>{s.visited ? "✓ " : ""}{s.name.replace(/^.*Station /, "")}
+                  <span className="sr-only">Station </span>{s.visited ? "✓ " : ""}{short(s)}
                 </button>
               </li>
             ))}
@@ -209,8 +220,15 @@ export function Dashboard({ data: given, strava }: { data: Data; strava: boolean
             </table>
           </div>
         </section>
+        <VisitList stations={data.stations} areas={data.areas} check={checkStation} />
       </div>
-      <p className="mt-10 max-w-3xl text-xs text-muted">Street nodes come from OpenStreetMap and are matched to your Strava tracks within 25 meters. CityStrides counts in a similar way, but its totals will differ a little.</p>
+      {data.closed.length > 0 && (
+        <details className="mt-10 max-w-3xl text-sm"><summary className="min-h-11 cursor-pointer text-lg font-semibold">Streets that look closed to the public ({data.closed.length})</summary>
+          <p className="text-muted">CityStrides counts these {n(data.closed.reduce((s, c) => s + c[2], 0))} nodes, but the map data shows no public way in: gates, military land, utility roads. They stay in your totals and out of your routes.</p>
+          <ul className="mt-2 max-h-96 overflow-auto border-y border-rule">{data.closed.map(([a, street, count, lat, lng]) => <li key={`${a}${street}${lat}`} className="flex justify-between gap-3 border-b border-rule py-1.5"><span>{street}, <span className="text-muted">{data.areas.find((x) => x.id === a)?.name}</span></span><span className="shrink-0 tabular-nums text-muted">{n(count)} {count === 1 ? "node" : "nodes"} <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2 hover:text-charcoal">Look<span className="sr-only"> at {street} on a map</span></a></span></li>)}</ul>
+        </details>
+      )}
+      <p className="mt-10 max-w-3xl text-xs text-muted">Street nodes come from OpenStreetMap and are matched to your Strava tracks within 25 meters. The streets counted are the ones CityStrides counts. Its own node total is higher because it counts a corner once for every street that meets there.</p>
     </div>
   );
 }
@@ -221,8 +239,8 @@ function Stat({ v, l }: { v: string; l: string }) {
 
 const Source = ({ url }: { url?: string }) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-muted underline underline-offset-2 hover:text-charcoal">Source</a> : null);
 
-function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations, check }: { plan: PlanResult; loop: number; setLoop: (i: number) => void; mile: number | null; setMile: (m: number | null) => void; stationsSeen: number; stations: Data["stations"]; check: (id: string, done: boolean) => void }) {
-  const l = plan.loops[loop], today = loop === 0, visited = new Set(stations.filter((s) => s.visited).map((s) => s.id)), newStations = l.places.filter((p) => p.kind === "station" && !visited.has(p.id));
+function PlanView({ plan, loop, setLoop, mile, setMile, stations, check }: { plan: PlanResult; loop: number; setLoop: (i: number) => void; mile: number | null; setMile: (m: number | null) => void; stations: Data["stations"]; check: (id: string, done: boolean) => void }) {
+  const l = plan.loops[loop], today = loop === 0, visited = new Set(stations.filter((s) => s.visited).map((s) => s.id)), newStations = l.places.filter((p) => p.kind !== "landmark" && !visited.has(p.id));
   const time = (m: number) => hm((m / plan.mph) * 60), name = `${plan.area} ${today ? "walk" : `later walk ${loop}`}`;
   const extra = plan.loops[0].miles + plan.milesLeft - plan.milesLeftWithout;
   const finishes = plan.after === plan.total;
@@ -261,7 +279,7 @@ function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations, 
         <h2 className="font-semibold">Worth stopping for</h2>
         {l.places.length ? (
           <ol className="mt-2 space-y-3 text-sm">{l.places.map((p) => (
-            <li key={p.id} className="flex gap-3"><span className="w-12 shrink-0 tabular-nums text-muted">mi {n(p.mile, 1)}</span><div><strong>{p.name}</strong>{p.kind === "station" && <span className="ml-2 rounded-full bg-[#6B3FA0]/10 px-2 py-0.5 text-xs text-[#55308A]">Fire station</span>}<p>{p.why} <Source url={p.source} /></p>{p.kind === "station" && <button aria-pressed={visited.has(p.id)} onClick={() => check(p.id, !visited.has(p.id))} className={`mt-1.5 min-h-11 rounded-sm border px-3 ${visited.has(p.id) ? "border-sage bg-sage/30" : "border-rule bg-white"}`}>{visited.has(p.id) ? "✓ Visited" : "Mark as visited"}</button>}</div></li>
+            <li key={p.id} className="flex gap-3"><span className="w-12 shrink-0 tabular-nums text-muted">mi {n(p.mile, 1)}</span><div><strong>{p.name}</strong>{p.kind !== "landmark" && <span className="ml-2 rounded-full bg-cream-dark px-2 py-0.5 text-xs">{LABEL[p.kind].one}</span>}<p>{p.why} <Source url={p.source} /></p>{p.kind !== "landmark" && <button aria-pressed={visited.has(p.id)} onClick={() => check(p.id, !visited.has(p.id))} className={`mt-1.5 min-h-11 rounded-sm border px-3 ${visited.has(p.id) ? "border-sage bg-sage/30" : "border-rule bg-white"}`}>{visited.has(p.id) ? "✓ Visited" : "Mark as visited"}</button>}</div></li>
           ))}</ol>
         ) : <p className="mt-1 text-sm text-muted">No landmarks on record along this loop.</p>}
         {today && plan.nearby.length > 0 && <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer">Close by, not on the route ({plan.nearby.length})</summary><ul className="mt-2 space-y-2">{plan.nearby.map((p) => <li key={p.id}><strong>{p.name}</strong>, {n(p.off / 1609.344, 1)} mi away. {p.why} <Source url={p.source} /></li>)}</ul></details>}
@@ -272,7 +290,7 @@ function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations, 
         {plan.story && <p className="mt-2">{plan.story.hook}</p>}
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
           {today && <li>{finishes ? `Last walk in ${plan.area}: every street done.` : `${plan.area} goes from ${pct(plan.before, plan.total)} to ${pct(plan.after, plan.total)}.`}</li>}
-          {newStations.map((s, i) => <li key={s.id}>{s.name} is fire station {today ? `${stationsSeen + i + 1} of ${stations.length}` : "still to visit"}.</li>)}
+          {newStations.map((s, i) => { const all = of(stations, s.kind); return <li key={s.id}>{s.name} {today ? `is ${LABEL[s.kind as Kind].one.toLowerCase()} ${all.filter((x) => x.visited).length + newStations.slice(0, i + 1).filter((x) => x.kind === s.kind).length} of ${all.length}` : "is still to visit"}.</li>; })}
           {plan.story?.facts.map((f) => <li key={f.text}>{f.text} <Source url={f.source_url} /></li>)}
         </ul>
       </section>
@@ -282,7 +300,7 @@ function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations, 
           <h2 className="font-semibold">The full plan for {plan.area}</h2>
           <p className="mt-1 text-sm text-muted">Plan again after each walk; the later ones adjust to what you covered.</p>
           <ul className="mt-2 space-y-1.5">{plan.loops.map((x, i) => (
-            <li key={i}><button aria-pressed={i === loop} onClick={() => setLoop(i)} className={`flex min-h-11 w-full items-center justify-between rounded-sm border px-3 text-left text-sm ${i === loop ? "border-terracotta bg-terracotta/10" : "border-rule bg-white"}`}><span>{i ? `Later walk ${i}` : "Your walk"}</span><span className="tabular-nums text-muted">{n(x.miles, 1)} mi, {n(x.nodes)} nodes{x.places.some((p) => p.kind === "station") ? ", station" : ""}</span></button></li>
+            <li key={i}><button aria-pressed={i === loop} onClick={() => setLoop(i)} className={`flex min-h-11 w-full items-center justify-between rounded-sm border px-3 text-left text-sm ${i === loop ? "border-terracotta bg-terracotta/10" : "border-rule bg-white"}`}><span>{i ? `Later walk ${i}` : "Your walk"}</span><span className="tabular-nums text-muted">{n(x.miles, 1)} mi, {n(x.nodes)} nodes{KINDS.filter((k) => x.places.some((p) => p.kind === k)).map((k) => `, ${LABEL[k].one.toLowerCase()}`).join("")}</span></button></li>
           ))}</ul>
         </section>
       )}
@@ -291,14 +309,33 @@ function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations, 
 }
 
 function AreaCard({ row, detail, stations }: { row: AreaRow; detail: AreaDetail | null; stations: Data["stations"] }) {
-  const here = stations.filter((s) => s.area === row.id), left = here.filter((s) => !s.visited);
+  const here = stations.filter((s) => s.area === row.id);
   return (
     <section className={card}>
       <h2 className="text-lg font-semibold">{row.name}</h2>
       <dl className="mt-3 grid grid-cols-3 gap-3"><Stat v={pct(row.done, row.total)} l="done" /><Stat v={n(row.total - row.done)} l="nodes left" /><Stat v={`${n(row.milesLeft)} mi`} l="left, estimate" /></dl>
-      {here.length > 0 && <p className="mt-3 text-sm">{left.length ? `Fire stations to visit: ${left.map((s) => s.name.replace(/^.*Station /, "")).join(", ")}.` : "All fire stations here are visited."}</p>}
+      {KINDS.map((k) => { const all = of(here, k), left = all.filter((s) => !s.visited); return all.length > 0 && <p key={k} className="mt-3 text-sm">{left.length ? `${LABEL[k].cap} to visit: ${left.map(short).join(", ")}.` : `All ${LABEL[k].many} here are visited.`}</p>; })}
       {detail?.story && <><p className="mt-3">{detail.story.hook}</p><ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">{detail.story.facts.map((f) => <li key={f.text}>{f.text} <Source url={f.source_url} /></li>)}</ul></>}
       {!!detail?.landmarks.length && <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer">Landmarks ({detail.landmarks.length})</summary><ul className="mt-2 space-y-2">{detail.landmarks.map((p) => <li key={p.id}><strong>{p.name}.</strong> {p.why} <Source url={p.source} /></li>)}</ul></details>}
+    </section>
+  );
+}
+
+function VisitList({ stations, areas, check }: { stations: Station[]; areas: AreaRow[]; check: (id: string, done: boolean) => void }) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold">City work yards</h2>
+      <p className="text-sm text-muted">{progressOf(stations, "yard")} These are workplaces, not open to the public: arrange a visit first.</p>
+      <ul className="mt-3 border-y border-rule text-sm">
+        {of(stations, "yard").sort((a, b) => short(a).localeCompare(short(b))).map((s) => (
+          <li key={s.id} className={`border-b border-rule ${s.visited ? "bg-sage/30" : ""}`}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 px-2 py-1.5">
+              <input type="checkbox" checked={!!s.visited} onChange={(e) => check(s.id, e.target.checked)} className="h-5 w-5 shrink-0 accent-sage" />
+              <span><span className="font-medium">{short(s)}</span><span className="block text-muted">{s.why}, {areas.find((a) => a.id === s.area)?.name}{s.visited ? `. Visited ${day(s.visited)}` : s.passed ? `. Walked past ${day(s.passed)}` : ""}</span></span>
+            </label>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -325,7 +362,7 @@ function AreaTable({ areas, stations, pick, hover }: { areas: AreaRow[]; station
       <p className="text-sm text-muted">Point at one to see it on the map: green is walked, red is still to walk.</p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-sm [&_td]:pl-2 [&_td:first-child]:pl-0 [&_th]:pl-2 [&_th:first-child]:pl-0 [&_th]:align-bottom tabular-nums">
-          <thead className="text-left text-muted"><tr>{th("name", "Neighborhood")}{th("share", "Done", "text-right")}{th("left", "Nodes left", "text-right")}{th("miles", "Miles left", "text-right")}<th className="text-right font-normal">Walks left</th><th className="text-right font-normal">Stations left</th></tr></thead>
+          <thead className="text-left text-muted"><tr>{th("name", "Neighborhood")}{th("share", "Done", "text-right")}{th("left", "Nodes left", "text-right")}{th("miles", "Miles left", "text-right")}<th className="text-right font-normal">Walks left</th><th className="text-right font-normal">Visits left</th></tr></thead>
           <tbody onMouseLeave={() => hover(null)}>{rows.map((a) => (
             <tr key={a.id} onMouseEnter={() => hover(a.id)} className="border-t border-rule hover:bg-cream-dark">
               <td className="py-1"><button onClick={() => { hover(null); pick(a.id); }} onFocus={() => hover(a.id)} onBlur={() => hover(null)} className="min-h-9 text-left underline decoration-rule underline-offset-4 hover:decoration-charcoal">{a.name}</button></td>

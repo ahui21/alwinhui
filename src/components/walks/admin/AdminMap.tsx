@@ -8,6 +8,7 @@ import type { AreaDetail, Data, PlanResult } from "./types";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const INK = "#1A1A1A", ROUTE = "#1F5FA8", DONE = "#2F7D3B", LEFT = "#D0342C", STATION = "#6B3FA0", LANDMARK = "#C48A1B";
+const VISIT = { station: STATION, yard: "#0E7C86", landmark: LANDMARK };
 
 /** Same parking spot? */
 export const same = (a?: LatLng | null, b?: LatLng | null) => (!a && !b) || (!!a && !!b && a[0] === b[0] && a[1] === b[1]);
@@ -33,7 +34,7 @@ export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDet
     return () => { dead = true; map?.remove(); setCtx(null); };
   }, []);
 
-  // neighborhoods shaded by progress, tracks, fire stations
+  // neighborhoods shaded by progress, tracks, places to visit
   useEffect(() => {
     if (!ctx) return;
     const { L, areas } = ctx;
@@ -46,7 +47,7 @@ export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDet
     }
     if (area === null) L.polyline(data.activities.map((a) => decodePolyline(a.polyline)), { color: DONE, weight: 2.5, interactive: false }).addTo(areas);
     for (const s of data.stations)
-      L.circleMarker(s.at, { radius: 5, weight: 1.5, color: "#fff", fillColor: s.visited ? DONE : STATION, fillOpacity: 1 })
+      L.circleMarker(s.at, { radius: 5, weight: 1.5, color: "#fff", fillColor: s.visited ? DONE : VISIT[s.kind], fillOpacity: 1 })
         .bindTooltip(`<strong>${esc(s.name)}</strong><br>${s.visited ? `Visited ${s.visited}` : s.passed ? `Walked past ${s.passed}, not visited` : "Not visited yet"}`, { className: "walks-tip" }).addTo(areas);
   }, [ctx, data, area]);
 
@@ -126,7 +127,7 @@ export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDet
     <div>
       <div ref={el} role="region" aria-label="Map of San Diego neighborhoods, walked streets and the planned route" className="walks-map relative z-0 h-[60vh] min-h-[380px] w-full rounded-sm border border-rule bg-cream-dark lg:h-[calc(100vh-9rem)]" />
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        {[[DONE, "Walked"], [LEFT, "Still to walk"], [ROUTE, "Planned route"], [STATION, "Fire station to visit"], [LANDMARK, "Landmark on route"]].map(([c, t]) => (
+        {[[DONE, "Walked"], [LEFT, "Still to walk"], [ROUTE, "Planned route"], [STATION, "Fire station to visit"], [VISIT.yard, "City work yard to visit"], [LANDMARK, "Landmark on route"]].map(([c, t]) => (
           <li key={t} className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c }} />{t}</li>
         ))}
       </ul>

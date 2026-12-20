@@ -49,5 +49,7 @@ raw.forEach((n: string, i: number) => {
   const s = src[n];
   if (s?.hook) stories[areas[i].name] ??= { hook: s.hook, facts: (s.facts ?? []).filter((f: { source_url: string }) => web(f.source_url)) };
 });
-writeFileSync("data/places.json", JSON.stringify({ stations, landmarks, areas: stories }));
+// city work yards were added by hand from the city's inventory (see README); keep them
+const others = read("data/places.json").stations.filter((s: { kind: string }) => s.kind !== "station");
+writeFileSync("data/places.json", JSON.stringify({ stations: [...stations, ...others], landmarks, areas: stories }));
 console.log(`${stations.length} stations (${stations.filter((s: { area: number }) => s.area < 0).length} outside planning areas), ${landmarks.length} landmarks, ${Object.keys(stories).length} of ${areas.length} areas with stories`);
