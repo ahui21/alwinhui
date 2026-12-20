@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
-import type { LatLng, LayerGroup, Map as LMap } from "leaflet";
+import type { LayerGroup, Map as LMap } from "leaflet";
 import { decodePolyline } from "@/lib/geo";
 import type { AreaDetail, Data, PlanResult } from "./types";
 
@@ -13,7 +13,6 @@ type Props = { data: Data; area: number | null; detail: AreaDetail | null; plan:
 
 export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDetail, onPick, onHover }: Props) {
   const el = useRef<HTMLDivElement>(null), pick = useRef(onPick), hov = useRef(onHover);
-  const home = useRef<{ at: LatLng; zoom: number } | null>(null); // view to go back to after a hover zooms out
   const [ctx, setCtx] = useState<{ L: typeof import("leaflet"); map: LMap; areas: LayerGroup; streets: LayerGroup; glow: LayerGroup; route: LayerGroup; here: LayerGroup } | null>(null);
   useEffect(() => { pick.current = onPick; hov.current = onHover; }, [onPick, onHover]);
 
@@ -51,7 +50,6 @@ export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDet
     if (!ctx) return;
     const { L, map, streets } = ctx, row = data.areas.find((a) => a.id === area);
     streets.clearLayers();
-    home.current = null;
     if (row) map.fitBounds(L.latLngBounds(row.rings.flatMap(decodePolyline)), { padding: [16, 16] });
     if (!detail) return;
     L.polyline(detail.left.map(decodePolyline), { color: LEFT, weight: 3, opacity: 0.9, interactive: false }).addTo(streets);
@@ -74,26 +72,10 @@ export function AdminMap({ data, area, detail, plan, loop, mile, hover, hoverDet
     for (const g of [ctx.route, ctx.here]) g.eachLayer((l) => { if (l instanceof L.Path) l.bringToFront(); });
   }, [ctx, data, area, hover, hoverDetail]);
 
-  // hovering a list can point at a neighborhood that's off screen: zoom out to show it, then go back
-  useEffect(() => {
-    if (!ctx || el.current?.matches(":hover")) return;
-    const { L, map } = ctx, row = data.areas.find((a) => a.id === hover);
-    if (!row) {
-      if (home.current) map.setView(home.current.at, home.current.zoom, { animate: false });
-      home.current = null;
-      return;
-    }
-    const b = L.latLngBounds(row.rings.flatMap(decodePolyline));
-    if (map.getBounds().contains(b)) return;
-    home.current ??= { at: map.getCenter(), zoom: map.getZoom() };
-    map.fitBounds(L.latLngBounds(data.areas.flatMap((a) => a.rings.flatMap(decodePolyline))), { animate: false });
-  }, [ctx, data, hover]);
-
   useEffect(() => {
     if (!ctx) return;
     const { L, map, route } = ctx, l = plan?.loops[loop];
     route.clearLayers();
-    home.current = null;
     if (!l) return;
     const pts = decodePolyline(l.line);
     L.polyline(pts, { color: "#fff", weight: 8, opacity: 0.9, interactive: false }).addTo(route);
