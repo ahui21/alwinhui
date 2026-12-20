@@ -219,13 +219,13 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
     const quick = solveLoops(m, { cap: today, iters: 1e9, ms: ms * 0.15 }).filter((l) => loopLength(m, l) >= 0.7 * today).sort((a, b) => appeal(b) - appeal(a));
     const tries = quick.slice(0, 5).map((l) => {
       const inL = new Set(l), start = [l, ...base.map((b) => b.filter((s) => !inL.has(s))).filter((b) => b.length)];
-      const res = solveLoops(m, { cap: later, first: { cap: today, min: 0.8 * today }, start, iters: 1e9, ms: ms * 0.03 });
+      const res = solveLoops(m, { cap: later, first: { cap: today, min: 0.9 * today }, start, iters: 1e9, ms: ms * 0.03 });
       // what matters most is total miles; nodes per mile today breaks near-ties (worth up to ~1%)
       return { res, score: total(res) - without - 0.01 * without * Math.min(1, appeal(res[0]) / 2) };
     });
     tries.sort((a, b) => a.score - b.score);
     const start = tries[0]?.res ?? [[], ...base];
-    loops = solveAll({ cap: later, first: { cap: today, min: 0.8 * today }, start, ms: ms * 0.25 }, 3);
+    loops = solveAll({ cap: later, first: { cap: today, min: 0.9 * today }, start, ms: ms * 0.25 }, 3);
   }
 
   const walks = loops.map(walkPath), lines = walks.map(lineOf);

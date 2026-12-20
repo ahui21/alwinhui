@@ -4,7 +4,7 @@ import { encodePolyline } from "@/lib/geo";
 import { loadGraph } from "@/lib/walkplan/graph";
 import { planWalks } from "@/lib/walkplan/plan";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return denied();

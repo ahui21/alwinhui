@@ -99,7 +99,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
           <Stat v={pct(sum.done, sum.total)} l="of the city done" />
           <Stat v={n(sum.done)} l={`of ${n(sum.total)} nodes walked`} />
           <Stat v={n(sum.miles)} l="miles left to walk (estimate)" />
-          <Stat v={n(sum.walks)} l="walks left, at about 10 miles" />
+          <Stat v={n(sum.walks)} l={`walks left, averaging ${n(sum.miles / Math.max(1, sum.walks), 0)} miles`} />
           <Stat v={`${seen} of ${data.stations.length}`} l="fire stations visited" />
           <Stat v={`${sum.started} of ${data.areas.length}`} l={`neighborhoods started, ${sum.finished} finished`} />
         </dl>
@@ -118,7 +118,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
             <select id="time" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="mt-1 h-11 w-full rounded-sm border border-rule bg-white px-2 text-base">
               {TIMES.map((t) => <option key={t} value={t}>{hm(t)} (about {n((t / 60) * data.mph, 1)} miles)</option>)}
             </select>
-            <button disabled={busy} className={`${btn} mt-4 w-full bg-terracotta text-white hover:bg-terracotta-hover`}>{busy ? "Planning, about 30 seconds…" : "Plan my walk"}</button>
+            <button disabled={busy} className={`${btn} mt-4 w-full bg-terracotta text-white hover:bg-terracotta-hover`}>{busy ? "Planning, up to a minute…" : "Plan my walk"}</button>
             {error && <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p>}
           </form>
 
