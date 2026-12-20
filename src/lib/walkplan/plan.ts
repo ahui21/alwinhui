@@ -10,7 +10,7 @@ const USUAL = 11 * MILE; // later walks are planned up to this long (8-12 miles 
 const STATION_SEEN = 75; // m
 const ON_ROUTE = 60; // m: a landmark this close can be seen from the route
 
-export type Place = { id: string; name: string; kind: "station" | "landmark"; at: LatLng; why: string; source?: string };
+export type Place = { id: string; name: string; kind: "station" | "landmark"; at: LatLng; why: string; source?: string; area?: number };
 export type Cue = { m: number; text: string };
 export type Loop = {
   miles: number; nodes: number; newMiles: number;
@@ -137,13 +137,13 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
   if (!todo.length) return null;
   const sub = clip(g, all, 1200);
 
-  // unvisited fire stations here are stops like any other, so some loop always passes them
+  // unvisited fire stations in this area (not just near it) are stops like any other, so some loop always passes them
   const hereabouts = places.filter((p) => !seen.has(p.id)).map((p) => {
     let near = -1, d = Infinity;
     for (const n of sub.nodes) { const x = dist(g.pos[n], p.at); if (x < d) { d = x; near = n; } }
     return { p, near, d };
-  }).filter((x) => x.d < 250 && (x.p.kind === "station" ? g.area[x.near] === area || x.d < 120 : true));
-  const stationStops = [...new Set(hereabouts.filter((x) => x.p.kind === "station").map((x) => x.near))];
+  }).filter((x) => x.d < 250);
+  const stationStops = [...new Set(hereabouts.filter((x) => x.p.kind === "station" && (x.p.area ?? area) === area).map((x) => x.near))];
 
   const shortest = (a: number, b: number) => { const t = sub.local.get(b)!; return sub.from(sub.local.get(a)!, t).d[t]; };
   const open = new Set(todo), old = (warm ?? []).map((l) => l.filter((s) => open.has(s))).filter((l) => l.length);

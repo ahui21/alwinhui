@@ -14,7 +14,9 @@ const stations = read(stationsPath)
   .filter((s: { note?: string }) => !/not on official/i.test(s.note ?? ""))
   .map((s: { num: number | string; address: string; lat: number; lon: number; source: string }) => ({
     id: `fs-${s.num}`, name: `Fire Station ${s.num === "AIRPORT" ? "Airport" : s.num}`, kind: "station",
-    at: [s.lat, s.lon], why: s.address, area: areaOf(areas, [s.lat, s.lon]),
+    at: [s.lat, s.lon], why: s.address,
+    // the airport lies outside the planning areas; its station is on the edge of Midway
+    area: s.num === "AIRPORT" ? areas.findIndex((a) => a.name.startsWith("Midway")) : areaOf(areas, [s.lat, s.lon]),
   }));
 // position or street view couldn't be confirmed, or it's a crash site
 const DROP = /^(PSA Flight|Rosecroft|Beth Sarim|Liebner House|Fort Rosecrans National Cemetery|Scripps Pier|[A-C] Pedestrian Bridge)/;
