@@ -1,0 +1,282 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { decodePolyline } from "@/lib/geo";
+import { AdminMap } from "./AdminMap";
+import type { AreaDetail, AreaRow, Data, LoopRow, PlanResult } from "./types";
+
+const n = (x: number, d = 0) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (a: number, b: number) => { const p = b ? (100 * a) / b : 0; return `${p >= 99.95 ? (a === b ? "100" : "99.9") : p >= 10 || p === 0 ? p.toFixed(0) : p.toFixed(1)}%`; };
+const hm = (min: number) => { const h = Math.floor(Math.round(min) / 60), m = Math.round(min) % 60; return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`; };
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const TIMES = [45, 60, 90, 120, 150, 180, 240, 300];
+const SAVED = "walk-plan";
+
+const card = "rounded-sm border border-rule bg-white/60 p-4";
+const btn = "inline-flex min-h-11 items-center justify-center rounded-sm px-4 font-medium disabled:opacity-60";
+
+function gpx(name: string, l: LoopRow) {
+  const x = (s: string) => s.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const pts = decodePolyline(l.line).map(([a, b]) => `<trkpt lat="${a}" lon="${b}"/>`).join("");
+  const wpt = l.places.map((p) => `<wpt lat="${p.at[0]}" lon="${p.at[1]}"><name>${x(p.name)}</name><desc>${x(p.why)}</desc></wpt>`).join("");
+  const url = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="walk-planner" xmlns="http://www.topografix.com/GPX/1/1">${wpt}<trk><name>${x(name)}</name><trkseg>${pts}</trkseg></trk></gpx>`], { type: "application/gpx+xml" }));
+  Object.assign(document.createElement("a"), { href: url, download: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.gpx` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
+  const router = useRouter();
+  const [area, setArea] = useState<number | null>(null), [minutes, setMinutes] = useState(120);
+  const [detail, setDetail] = useState<AreaDetail | null>(null), [plan, setPlan] = useState<PlanResult | null>(null);
+  const [loop, setLoop] = useState(0), [mile, setMile] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
+  const result = useRef<HTMLDivElement>(null);
+
+  const pick = useCallback((id: number | null) => { setArea(id); setDetail(null); setPlan((p) => (p && p.areaId === id ? p : null)); setLoop(0); setMile(null); setError(""); }, []);
+
+  // the last plan survives a reload, so it's still there when you get to the start
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(SAVED) ?? "null") as PlanResult | null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage only exists in the browser
+      if (p?.loops) { setArea(p.areaId); setMinutes(p.minutes); setPlan(p); }
+    } catch { /* unreadable: start fresh */ }
+  }, []);
+
+  useEffect(() => {
+    if (area === null) return;
+    const ctl = new AbortController();
+    fetch(`/walks/admin/api/area/?id=${area}`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setDetail).catch(() => { if (!ctl.signal.aborted) setError("Couldn't load that neighborhood. Reload the page to try again."); });
+    return () => ctl.abort();
+  }, [area]);
+
+  async function makePlan(e: React.FormEvent) {
+    e.preventDefault();
+    if (area === null) { setError("Pick a neighborhood first."); return; }
+    setBusy(true); setError(""); setPlan(null); setLoop(0); setMile(null);
+    try {
+      const r = await fetch("/walks/admin/api/plan/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ area, minutes }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      const p: PlanResult = { ...j, areaId: area, minutes };
+      setPlan(p);
+      try { localStorage.setItem(SAVED, JSON.stringify(p)); } catch { /* storage full or off */ }
+      setTimeout(() => result.current?.focus(), 0);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Planning failed. Try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function sync() {
+    setNote("Checking Strava…");
+    const r = await fetch("/walks/admin/api/sync/", { method: "POST" }).catch(() => null), j = await r?.json().catch(() => null);
+    setNote(r?.ok ? (j.added ? `Added ${j.added} new.` : "Already up to date.") : j?.error ?? "Sync failed.");
+    if (r?.ok && j.added) { setPlan(null); localStorage.removeItem(SAVED); router.refresh(); }
+  }
+
+  const sum = useMemo(() => data.areas.reduce((s, a) => ({ done: s.done + a.done, total: s.total + a.total, miles: s.miles + a.milesLeft, walks: s.walks + a.walksLeft, started: s.started + (a.done ? 1 : 0), finished: s.finished + (a.done === a.total ? 1 : 0) }), { done: 0, total: 0, miles: 0, walks: 0, started: 0, finished: 0 }), [data]);
+  const seen = data.stations.filter((s) => s.visited).length, row = data.areas.find((a) => a.id === area) ?? null;
+  const last = data.activities[0];
+
+  return (
+    <div className="mx-auto max-w-[1500px] px-4 pt-24 pb-16 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Every street in San Diego</h1>
+          <p className="text-sm text-muted">{last ? `Includes ${data.activities.length} walks and runs, the latest from ${day(last.date)}.` : "No walks loaded yet."}</p>
+        </div>
+        <div className="flex items-center gap-3 text-sm">
+          <span role="status" className="text-muted">{note || (strava ? "" : "Strava isn't connected, so new walks won't appear yet.")}</span>
+          {strava && <button onClick={sync} className={`${btn} border border-rule bg-white`}>Get new walks</button>}
+          <form action="/walks/admin/api/logout/" method="post"><button className={`${btn} text-muted hover:text-charcoal`}>Sign out</button></form>
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <div className="h-3 w-full overflow-hidden rounded-full bg-cream-dark" role="img" aria-label={`${pct(sum.done, sum.total)} of street nodes walked`}><div className="h-full bg-sage" style={{ width: `${(100 * sum.done) / sum.total}%` }} /></div>
+        <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <Stat v={pct(sum.done, sum.total)} l="of the city done" />
+          <Stat v={n(sum.done)} l={`of ${n(sum.total)} nodes walked`} />
+          <Stat v={n(sum.miles)} l="miles left to walk (estimate)" />
+          <Stat v={n(sum.walks)} l="walks left, at about 10 miles" />
+          <Stat v={`${seen} of ${data.stations.length}`} l="fire stations visited" />
+          <Stat v={`${sum.started} of ${data.areas.length}`} l={`neighborhoods started, ${sum.finished} finished`} />
+        </dl>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(340px,420px)_1fr]">
+        <div className="order-2 space-y-5 lg:order-1">
+          <form onSubmit={makePlan} className={card}>
+            <h2 className="text-lg font-semibold">Plan a walk</h2>
+            <label className="mt-3 block text-sm text-muted" htmlFor="area">Neighborhood</label>
+            <select id="area" value={area ?? ""} onChange={(e) => pick(e.target.value === "" ? null : Number(e.target.value))} className="mt-1 h-11 w-full rounded-sm border border-rule bg-white px-2 text-base">
+              <option value="">Choose one</option>
+              {[...data.areas].sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name} ({pct(a.done, a.total)})</option>)}
+            </select>
+            <label className="mt-3 block text-sm text-muted" htmlFor="time">Time to walk</label>
+            <select id="time" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="mt-1 h-11 w-full rounded-sm border border-rule bg-white px-2 text-base">
+              {TIMES.map((t) => <option key={t} value={t}>{hm(t)} (about {n((t / 60) * data.mph, 1)} miles)</option>)}
+            </select>
+            <button disabled={busy} className={`${btn} mt-4 w-full bg-terracotta text-white hover:bg-terracotta-hover`}>{busy ? "Planning, about 30 seconds…" : "Plan my walk"}</button>
+            {error && <p role="alert" className="mt-3 text-sm text-terracotta">{error}</p>}
+          </form>
+
+          {plan && <div ref={result} tabIndex={-1} className="space-y-5 outline-none"><PlanView plan={plan} loop={loop} setLoop={(i) => { setLoop(i); setMile(null); }} mile={mile} setMile={setMile} stationsSeen={seen} stations={data.stations.length} /></div>}
+          {!plan && row && <AreaCard row={row} detail={detail} stations={data.stations} />}
+          {!plan && !row && <Suggestions areas={data.areas} pick={pick} />}
+        </div>
+        <div className="order-1 lg:sticky lg:top-20 lg:order-2 lg:self-start">
+          <AdminMap data={data} area={area} detail={detail} plan={plan} loop={loop} mile={mile} onPick={pick} />
+        </div>
+      </div>
+
+      <AreaTable areas={data.areas} stations={data.stations} pick={(id) => { pick(id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-2">
+        <section>
+          <h2 className="text-lg font-semibold">Fire stations</h2>
+          <p className="text-sm text-muted">{seen} visited, {data.stations.length - seen} to go. A station counts when a walk passes within 75 meters.</p>
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5 text-center text-sm">
+            {data.stations.map((s) => (
+              <li key={s.id} title={`${s.name}, ${s.why}${s.visited ? `, visited ${day(s.visited)}` : ""}`} className={`rounded-sm border py-2 tabular-nums ${s.visited ? "border-sage bg-sage/30 font-medium" : "border-rule text-muted"}`}>
+                {s.name.replace(/^.*Station /, "")}<span className="sr-only">{s.visited ? " visited" : " not visited"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2 className="text-lg font-semibold">Walk log</h2>
+          <div className="mt-3 max-h-96 overflow-auto border-y border-rule">
+            <table className="w-full text-sm tabular-nums">
+              <thead className="sticky top-0 bg-cream text-left text-muted"><tr><th className="py-2 font-normal">Date</th><th className="font-normal">Activity</th><th className="text-right font-normal">Miles</th><th className="text-right font-normal">New nodes</th><th className="text-right font-normal">Per mile</th></tr></thead>
+              <tbody>{data.activities.map((a) => <tr key={a.id} className="border-t border-rule"><td className="py-2">{day(a.date)}</td><td>{a.sport}</td><td className="text-right">{n(a.miles, 1)}</td><td className="text-right">{n(a.newNodes)}</td><td className="text-right">{n(a.newNodes / Math.max(a.miles, 0.1))}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <p className="mt-10 max-w-3xl text-xs text-muted">Street nodes come from OpenStreetMap and are matched to your Strava tracks within 25 meters. CityStrides counts in a similar way, but its totals will differ a little.</p>
+    </div>
+  );
+}
+
+function Stat({ v, l }: { v: string; l: string }) {
+  return <div className="flex flex-col-reverse justify-end"><dt className="text-sm text-muted">{l}</dt><dd className="text-2xl font-semibold tabular-nums tracking-[-0.02em]">{v}</dd></div>;
+}
+
+const Source = ({ url }: { url?: string }) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-muted underline underline-offset-2 hover:text-charcoal">Source</a> : null);
+
+function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations }: { plan: PlanResult; loop: number; setLoop: (i: number) => void; mile: number | null; setMile: (m: number | null) => void; stationsSeen: number; stations: number }) {
+  const l = plan.loops[loop], today = loop === 0, newStations = l.places.filter((p) => p.kind === "station");
+  const time = (m: number) => hm((m / plan.mph) * 60), name = `${plan.area} ${today ? "walk" : `later walk ${loop}`}`;
+  const extra = plan.loops[0].miles + plan.milesLeft - plan.milesLeftWithout;
+  const finishes = plan.after === plan.total;
+  return (
+    <>
+      <section className={card} aria-label="Route">
+        <div className="flex items-baseline justify-between gap-3"><h2 className="text-lg font-semibold">{today ? "Your walk" : `Later walk ${loop}`}</h2><span className="text-sm text-muted">{plan.area}</span></div>
+        <dl className="mt-3 grid grid-cols-3 gap-3">
+          <Stat v={`${n(l.miles, 1)} mi`} l={time(l.miles)} />
+          <Stat v={n(l.nodes)} l="new nodes" />
+          <Stat v={n(l.nodes / l.miles)} l="nodes per mile" />
+        </dl>
+        <p className="mt-3 text-sm"><strong>Park at {l.park.corner}.</strong> The loop ends back at your car. {n(100 * Math.min(1, l.newMiles / l.miles))}% of it is streets you haven&rsquo;t walked.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button onClick={() => gpx(name, l)} className={`${btn} bg-charcoal text-white`}>Download GPX</button>
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${l.park.at.join(",")}`} target="_blank" rel="noopener noreferrer" className={`${btn} border border-rule bg-white`}>Drive there</a>
+        </div>
+        <label className="mt-4 block text-sm text-muted" htmlFor="mile">Follow the route: mile {n(mile ?? 0, 1)}</label>
+        <input id="mile" type="range" min={0} max={l.miles} step={0.05} value={mile ?? 0} onChange={(e) => setMile(Number(e.target.value))} className="h-8 w-full accent-terracotta" />
+        <details className="mt-2 text-sm"><summary className="min-h-8 cursor-pointer">Turn-by-turn directions</summary>
+          <ol className="mt-2 max-h-72 overflow-auto border-t border-rule">{l.cues.map((c, i) => <li key={i} className="flex gap-3 border-b border-rule py-1.5"><span className="w-9 shrink-0 tabular-nums text-muted">{n(c.m, 1)}</span>{c.text}</li>)}</ol>
+        </details>
+      </section>
+
+      {today && (
+        <section className={card} aria-label="Effect on the neighborhood">
+          <h2 className="font-semibold">{finishes ? `This finishes ${plan.area}` : `${plan.area}: ${pct(plan.before, plan.total)} to ${pct(plan.after, plan.total)}`}</h2>
+          <p className="mt-1 text-sm">{finishes ? "Nothing is left here after this walk." : `After this, ${plan.loops.length - 1} more ${plan.loops.length === 2 ? "walk" : "walks"} and about ${n(plan.milesLeft)} miles finish the neighborhood.`}{" "}
+            {extra > 0.3 ? `Going out for this length adds about ${n(extra, 1)} miles overall compared with long walks only.` : "It leaves no extra walking for later."}</p>
+          {plan.unreachable > 0 && <p className="mt-2 text-sm text-muted">{n(plan.unreachable)} nodes here can&rsquo;t be reached on public streets in the map data.</p>}
+        </section>
+      )}
+
+      <section className={card} aria-label="Worth stopping for">
+        <h2 className="font-semibold">Worth stopping for</h2>
+        {l.places.length ? (
+          <ol className="mt-2 space-y-3 text-sm">{l.places.map((p) => (
+            <li key={p.id} className="flex gap-3"><span className="w-12 shrink-0 tabular-nums text-muted">mi {n(p.mile, 1)}</span><div><strong>{p.name}</strong>{p.kind === "station" && <span className="ml-2 rounded-full bg-[#B3261E]/10 px-2 py-0.5 text-xs text-[#8F1D17]">Fire station</span>}<p>{p.why} <Source url={p.source} /></p></div></li>
+          ))}</ol>
+        ) : <p className="mt-1 text-sm text-muted">No landmarks on record along this loop.</p>}
+        {today && plan.nearby.length > 0 && <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer">Close by, not on the route ({plan.nearby.length})</summary><ul className="mt-2 space-y-2">{plan.nearby.map((p) => <li key={p.id}><strong>{p.name}</strong>, {n(p.off / 1609.344, 1)} mi away. {p.why} <Source url={p.source} /></li>)}</ul></details>}
+      </section>
+
+      <section className={card} aria-label="For the video">
+        <h2 className="font-semibold">For the video</h2>
+        {plan.story && <p className="mt-2">{plan.story.hook}</p>}
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+          {today && <li>{finishes ? `Last walk in ${plan.area}: every street done.` : `${plan.area} goes from ${pct(plan.before, plan.total)} to ${pct(plan.after, plan.total)}.`}</li>}
+          {newStations.map((s, i) => <li key={s.id}>{s.name} is fire station {today ? `${stationsSeen + i + 1} of ${stations}` : "still to visit"}.</li>)}
+          {plan.story?.facts.map((f) => <li key={f.text}>{f.text} <Source url={f.source_url} /></li>)}
+        </ul>
+      </section>
+
+      {plan.loops.length > 1 && (
+        <section className={card} aria-label="All walks needed here">
+          <h2 className="font-semibold">The full plan for {plan.area}</h2>
+          <p className="mt-1 text-sm text-muted">Plan again after each walk; the later ones adjust to what you covered.</p>
+          <ul className="mt-2 space-y-1.5">{plan.loops.map((x, i) => (
+            <li key={i}><button aria-pressed={i === loop} onClick={() => setLoop(i)} className={`flex min-h-11 w-full items-center justify-between rounded-sm border px-3 text-left text-sm ${i === loop ? "border-terracotta bg-terracotta/10" : "border-rule bg-white"}`}><span>{i ? `Later walk ${i}` : "Your walk"}</span><span className="tabular-nums text-muted">{n(x.miles, 1)} mi, {n(x.nodes)} nodes{x.places.some((p) => p.kind === "station") ? ", station" : ""}</span></button></li>
+          ))}</ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function AreaCard({ row, detail, stations }: { row: AreaRow; detail: AreaDetail | null; stations: Data["stations"] }) {
+  const here = stations.filter((s) => s.area === row.id), left = here.filter((s) => !s.visited);
+  return (
+    <section className={card}>
+      <h2 className="text-lg font-semibold">{row.name}</h2>
+      <dl className="mt-3 grid grid-cols-3 gap-3"><Stat v={pct(row.done, row.total)} l="done" /><Stat v={n(row.total - row.done)} l="nodes left" /><Stat v={`${n(row.milesLeft)} mi`} l="left, estimate" /></dl>
+      {here.length > 0 && <p className="mt-3 text-sm">{left.length ? `Fire stations to visit: ${left.map((s) => s.name.replace(/^.*Station /, "")).join(", ")}.` : "All fire stations here are visited."}</p>}
+      {detail?.story && <><p className="mt-3">{detail.story.hook}</p><ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">{detail.story.facts.map((f) => <li key={f.text}>{f.text} <Source url={f.source_url} /></li>)}</ul></>}
+      {!!detail?.landmarks.length && <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer">Landmarks ({detail.landmarks.length})</summary><ul className="mt-2 space-y-2">{detail.landmarks.map((p) => <li key={p.id}><strong>{p.name}.</strong> {p.why} <Source url={p.source} /></li>)}</ul></details>}
+    </section>
+  );
+}
+
+function Suggestions({ areas, pick }: { areas: AreaRow[]; pick: (id: number) => void }) {
+  const near = areas.filter((a) => a.done < a.total && a.milesLeft > 0).sort((a, b) => a.milesLeft - b.milesLeft).slice(0, 4);
+  const going = areas.filter((a) => a.done > 0 && a.done < a.total && !near.includes(a)).sort((a, b) => b.done / b.total - a.done / a.total).slice(0, 4);
+  const list = (title: string, xs: AreaRow[]) => xs.length > 0 && <><h3 className="mt-4 text-sm text-muted">{title}</h3><ul className="mt-1 space-y-1.5">{xs.map((a) => <li key={a.id}><button onClick={() => pick(a.id)} className="flex min-h-11 w-full items-center justify-between rounded-sm border border-rule bg-white px-3 text-left text-sm hover:border-terracotta"><span>{a.name}</span><span className="tabular-nums text-muted">{pct(a.done, a.total)} done, {n(Math.max(1, a.milesLeft))} mi left</span></button></li>)}</ul></>;
+  return <section className={card}><h2 className="text-lg font-semibold">Where to go next</h2>{list("Quickest to finish", near)}{list("Furthest along", going)}</section>;
+}
+
+type Key = "name" | "share" | "left" | "miles";
+function AreaTable({ areas, stations, pick }: { areas: AreaRow[]; stations: Data["stations"]; pick: (id: number) => void }) {
+  const [sort, setSort] = useState<{ k: Key; up: boolean }>({ k: "share", up: false });
+  const val = (a: AreaRow) => ({ name: a.name, share: a.done / a.total, left: a.total - a.done, miles: a.milesLeft })[sort.k];
+  const rows = [...areas].sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name)) * (sort.up ? 1 : -1); });
+  const left = new Map<number, number>();
+  for (const s of stations) if (!s.visited) { const a = s.area; left.set(a, (left.get(a) ?? 0) + 1); }
+  const th = (k: Key, t: string, cls = "") => <th aria-sort={sort.k === k ? (sort.up ? "ascending" : "descending") : "none"} className={`font-normal ${cls}`}><button className="min-h-11 hover:text-charcoal" onClick={() => setSort((s) => ({ k, up: s.k === k ? !s.up : k === "name" }))}>{t}{sort.k === k ? (sort.up ? " ↑" : " ↓") : ""}</button></th>;
+  return (
+    <section className="mt-12">
+      <h2 className="text-lg font-semibold">Neighborhoods</h2>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[640px] text-sm tabular-nums">
+          <thead className="text-left text-muted"><tr>{th("name", "Neighborhood")}{th("share", "Done")}{th("left", "Nodes left", "text-right")}{th("miles", "Miles left", "text-right")}<th className="text-right font-normal">Walks left</th><th className="text-right font-normal">Stations left</th></tr></thead>
+          <tbody>{rows.map((a) => (
+            <tr key={a.id} className="border-t border-rule hover:bg-cream-dark">
+              <td className="py-1"><button onClick={() => pick(a.id)} className="min-h-9 text-left underline decoration-rule underline-offset-4 hover:decoration-charcoal">{a.name}</button></td>
+              <td className="w-[30%]"><div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-cream-dark" aria-hidden="true"><div className="h-full bg-sage" style={{ width: `${(100 * a.done) / a.total}%` }} /></div><span className="w-12 text-right">{pct(a.done, a.total)}</span></div></td>
+              <td className="text-right">{n(a.total - a.done)}</td><td className="text-right">{n(a.milesLeft)}</td><td className="text-right">{a.walksLeft}</td><td className="text-right">{left.get(a.id) ?? 0}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

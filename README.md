@@ -77,6 +77,26 @@ curl -o cpa.geojson https://seshat.datasd.org/gis_community_planning_districts/c
 node scripts/walks/build-streets.ts osm.json cpa.geojson && npm run walks:sync
 ```
 
+### Walk planner (`/walks/admin`, private)
+
+Progress by street node, neighborhood by neighborhood, and a planner: pick a neighborhood and a time, get a loop back to the car with fire stations and landmarks on the way.
+
+```
+data/graph.json.gz           walking graph and street nodes (scripts/walks/build-graph.ts)
+data/places.json             fire stations, landmarks, neighborhood stories, each with its source (build-places.ts)
+data/campaign.json.gz        the whole city split into loops of up to 11 miles (plan-city.ts, ~30 min)
+src/lib/walkplan/solver.ts   the optimizer: one tour, cut into loops, refined by ruin and recreate
+src/lib/walkplan/plan.ts     turns it into today's loop plus every loop needed after it
+src/lib/walkAdmin/           sign-in, private storage, Strava sync, progress
+npm run walks:check-plan     self-check; add a neighborhood and miles to test a real one: -- University 6
+```
+
+"Today's" loop is chosen for the least total walking, today and later, not just the most nodes today. Street nodes approximate CityStrides' count; CityStrides itself is never queried, because its robots.txt disallows it.
+
+Environment: `WALKS_ADMIN_PASSWORD` (12+ characters; the page stays locked without it), a Redis store (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), and for the "Get new walks" button `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN` (scope `activity:read_all`). Full tracks show where walks start, so they live only in Redis and in `.data/walks-admin/` locally, never in git. `node scripts/walks/upload-activities.ts` copies the local file to Redis.
+
+Rebuild the graph from an Overpass `way["highway"]` extract with nodes (`out body;node(w);out skel;`), then rerun `plan-city.ts`: the plan refers to graph nodes by number.
+
 Divided roads mapped as two carriageways count twice; military land and reserve areas are excluded.
 
 ## Legacy static site

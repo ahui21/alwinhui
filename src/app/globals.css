@@ -86,3 +86,7 @@ body {
     }
   }
 }
+.walks-tip-wide {
+  white-space: normal;
+  width: 240px;
+}
