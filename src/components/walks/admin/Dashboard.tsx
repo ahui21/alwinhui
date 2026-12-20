@@ -31,7 +31,20 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
   const [detail, setDetail] = useState<AreaDetail | null>(null), [plan, setPlan] = useState<PlanResult | null>(null);
   const [loop, setLoop] = useState(0), [mile, setMile] = useState<number | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
+  const [hover, setHover] = useState<number | null>(null), [hoverDetail, setHoverDetail] = useState<{ id: number; detail: AreaDetail } | null>(null);
   const result = useRef<HTMLDivElement>(null);
+
+  // neighborhood streets, kept until new walks arrive
+  const cache = useRef(new Map<number, Promise<AreaDetail>>());
+  const load = useCallback((id: number) => {
+    let p = cache.current.get(id);
+    if (!p) {
+      p = fetch(`/walks/admin/api/area/?id=${id}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error("area"))));
+      cache.current.set(id, p);
+      p.catch(() => cache.current.delete(id));
+    }
+    return p;
+  }, []);
 
   const pick = useCallback((id: number | null) => { setArea(id); setDetail(null); setPlan((p) => (p && p.areaId === id ? p : null)); setLoop(0); setMile(null); setError(""); }, []);
 
@@ -46,10 +59,18 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
 
   useEffect(() => {
     if (area === null) return;
-    const ctl = new AbortController();
-    fetch(`/walks/admin/api/area/?id=${area}`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : Promise.reject())).then(setDetail).catch(() => { if (!ctl.signal.aborted) setError("Couldn't load that neighborhood. Reload the page to try again."); });
-    return () => ctl.abort();
-  }, [area]);
+    let dead = false;
+    load(area).then((d) => { if (!dead) setDetail(d); }).catch(() => { if (!dead) setError("Couldn't load that neighborhood. Reload the page to try again."); });
+    return () => { dead = true; };
+  }, [area, load]);
+
+  // a short pause, so sweeping across the list doesn't load every neighborhood
+  useEffect(() => {
+    if (hover === null) return;
+    let dead = false;
+    const t = setTimeout(() => load(hover).then((d) => { if (!dead) setHoverDetail({ id: hover, detail: d }); }).catch(() => { /* the outline still shows */ }), 80);
+    return () => { dead = true; clearTimeout(t); };
+  }, [hover, load]);
 
   async function makePlan(e: React.FormEvent) {
     e.preventDefault();
@@ -72,7 +93,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
     setNote("Checking Strava…");
     const r = await fetch("/walks/admin/api/sync/", { method: "POST" }).catch(() => null), j = await r?.json().catch(() => null);
     setNote(r?.ok ? (j.added ? `Added ${j.added} new.` : "Already up to date.") : j?.error ?? "Sync failed.");
-    if (r?.ok && j.added) { setPlan(null); localStorage.removeItem(SAVED); router.refresh(); }
+    if (r?.ok && j.added) { cache.current.clear(); setHoverDetail(null); setPlan(null); localStorage.removeItem(SAVED); router.refresh(); }
   }
 
   const sum = useMemo(() => data.areas.reduce((s, a) => ({ done: s.done + a.done, total: s.total + a.total, miles: s.miles + a.milesLeft, walks: s.walks + a.walksLeft, started: s.started + (a.done ? 1 : 0), finished: s.finished + (a.done === a.total ? 1 : 0) }), { done: 0, total: 0, miles: 0, walks: 0, started: 0, finished: 0 }), [data]);
@@ -105,7 +126,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
         </dl>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(340px,420px)_1fr]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(400px,460px)_1fr]">
         <div className="order-2 space-y-5 lg:order-1">
           <form onSubmit={makePlan} className={card}>
             <h2 className="text-lg font-semibold">Plan a walk</h2>
@@ -124,14 +145,13 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
 
           {plan && <div ref={result} tabIndex={-1} className="space-y-5 outline-none"><PlanView plan={plan} loop={loop} setLoop={(i) => { setLoop(i); setMile(null); }} mile={mile} setMile={setMile} stationsSeen={seen} stations={data.stations.length} /></div>}
           {!plan && row && <AreaCard row={row} detail={detail} stations={data.stations} />}
-          {!plan && !row && <Suggestions areas={data.areas} pick={pick} />}
+          {!plan && !row && <Suggestions areas={data.areas} pick={pick} hover={setHover} />}
+          <AreaTable areas={data.areas} stations={data.stations} hover={setHover} pick={(id) => { pick(id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         </div>
         <div className="order-1 lg:sticky lg:top-20 lg:order-2 lg:self-start">
-          <AdminMap data={data} area={area} detail={detail} plan={plan} loop={loop} mile={mile} onPick={pick} />
+          <AdminMap data={data} area={area} detail={detail} plan={plan} loop={loop} mile={mile} hover={hover} hoverDetail={hoverDetail?.id === hover ? hoverDetail.detail : null} onPick={pick} onHover={setHover} />
         </div>
       </div>
-
-      <AreaTable areas={data.areas} stations={data.stations} pick={(id) => { pick(id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <div className="mt-12 grid gap-10 lg:grid-cols-2">
         <section>
@@ -205,7 +225,7 @@ function PlanView({ plan, loop, setLoop, mile, setMile, stationsSeen, stations }
         <h2 className="font-semibold">Worth stopping for</h2>
         {l.places.length ? (
           <ol className="mt-2 space-y-3 text-sm">{l.places.map((p) => (
-            <li key={p.id} className="flex gap-3"><span className="w-12 shrink-0 tabular-nums text-muted">mi {n(p.mile, 1)}</span><div><strong>{p.name}</strong>{p.kind === "station" && <span className="ml-2 rounded-full bg-[#B3261E]/10 px-2 py-0.5 text-xs text-[#8F1D17]">Fire station</span>}<p>{p.why} <Source url={p.source} /></p></div></li>
+            <li key={p.id} className="flex gap-3"><span className="w-12 shrink-0 tabular-nums text-muted">mi {n(p.mile, 1)}</span><div><strong>{p.name}</strong>{p.kind === "station" && <span className="ml-2 rounded-full bg-[#6B3FA0]/10 px-2 py-0.5 text-xs text-[#55308A]">Fire station</span>}<p>{p.why} <Source url={p.source} /></p></div></li>
           ))}</ol>
         ) : <p className="mt-1 text-sm text-muted">No landmarks on record along this loop.</p>}
         {today && plan.nearby.length > 0 && <details className="mt-3 text-sm"><summary className="min-h-8 cursor-pointer">Close by, not on the route ({plan.nearby.length})</summary><ul className="mt-2 space-y-2">{plan.nearby.map((p) => <li key={p.id}><strong>{p.name}</strong>, {n(p.off / 1609.344, 1)} mi away. {p.why} <Source url={p.source} /></li>)}</ul></details>}
@@ -247,15 +267,16 @@ function AreaCard({ row, detail, stations }: { row: AreaRow; detail: AreaDetail 
   );
 }
 
-function Suggestions({ areas, pick }: { areas: AreaRow[]; pick: (id: number) => void }) {
+type Hover = (id: number | null) => void;
+function Suggestions({ areas, pick, hover }: { areas: AreaRow[]; pick: (id: number) => void; hover: Hover }) {
   const near = areas.filter((a) => a.done < a.total && a.milesLeft > 0).sort((a, b) => a.milesLeft - b.milesLeft).slice(0, 4);
   const going = areas.filter((a) => a.done > 0 && a.done < a.total && !near.includes(a)).sort((a, b) => b.done / b.total - a.done / a.total).slice(0, 4);
-  const list = (title: string, xs: AreaRow[]) => xs.length > 0 && <><h3 className="mt-4 text-sm text-muted">{title}</h3><ul className="mt-1 space-y-1.5">{xs.map((a) => <li key={a.id}><button onClick={() => pick(a.id)} className="flex min-h-11 w-full items-center justify-between rounded-sm border border-rule bg-white px-3 text-left text-sm hover:border-terracotta"><span>{a.name}</span><span className="tabular-nums text-muted">{pct(a.done, a.total)} done, {n(Math.max(1, a.milesLeft))} mi left</span></button></li>)}</ul></>;
+  const list = (title: string, xs: AreaRow[]) => xs.length > 0 && <><h3 className="mt-4 text-sm text-muted">{title}</h3><ul className="mt-1 space-y-1.5" onMouseLeave={() => hover(null)}>{xs.map((a) => <li key={a.id}><button onClick={() => { hover(null); pick(a.id); }} onMouseEnter={() => hover(a.id)} onFocus={() => hover(a.id)} onBlur={() => hover(null)} className="flex min-h-11 w-full items-center justify-between rounded-sm border border-rule bg-white px-3 text-left text-sm hover:border-terracotta"><span>{a.name}</span><span className="tabular-nums text-muted">{pct(a.done, a.total)} done, {n(Math.max(1, a.milesLeft))} mi left</span></button></li>)}</ul></>;
   return <section className={card}><h2 className="text-lg font-semibold">Where to go next</h2>{list("Quickest to finish", near)}{list("Furthest along", going)}</section>;
 }
 
 type Key = "name" | "share" | "left" | "miles";
-function AreaTable({ areas, stations, pick }: { areas: AreaRow[]; stations: Data["stations"]; pick: (id: number) => void }) {
+function AreaTable({ areas, stations, pick, hover }: { areas: AreaRow[]; stations: Data["stations"]; pick: (id: number) => void; hover: Hover }) {
   const [sort, setSort] = useState<{ k: Key; up: boolean }>({ k: "share", up: false });
   const val = (a: AreaRow) => ({ name: a.name, share: a.done / a.total, left: a.total - a.done, miles: a.milesLeft })[sort.k];
   const rows = [...areas].sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name)) * (sort.up ? 1 : -1); });
@@ -263,15 +284,16 @@ function AreaTable({ areas, stations, pick }: { areas: AreaRow[]; stations: Data
   for (const s of stations) if (!s.visited) { const a = s.area; left.set(a, (left.get(a) ?? 0) + 1); }
   const th = (k: Key, t: string, cls = "") => <th aria-sort={sort.k === k ? (sort.up ? "ascending" : "descending") : "none"} className={`font-normal ${cls}`}><button className="min-h-11 hover:text-charcoal" onClick={() => setSort((s) => ({ k, up: s.k === k ? !s.up : k === "name" }))}>{t}{sort.k === k ? (sort.up ? " ↑" : " ↓") : ""}</button></th>;
   return (
-    <section className="mt-12">
+    <section>
       <h2 className="text-lg font-semibold">Neighborhoods</h2>
+      <p className="text-sm text-muted">Point at one to see it on the map: green is walked, red is still to walk.</p>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm tabular-nums">
-          <thead className="text-left text-muted"><tr>{th("name", "Neighborhood")}{th("share", "Done")}{th("left", "Nodes left", "text-right")}{th("miles", "Miles left", "text-right")}<th className="text-right font-normal">Walks left</th><th className="text-right font-normal">Stations left</th></tr></thead>
-          <tbody>{rows.map((a) => (
-            <tr key={a.id} className="border-t border-rule hover:bg-cream-dark">
-              <td className="py-1"><button onClick={() => pick(a.id)} className="min-h-9 text-left underline decoration-rule underline-offset-4 hover:decoration-charcoal">{a.name}</button></td>
-              <td className="w-[30%]"><div className="flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-cream-dark" aria-hidden="true"><div className="h-full bg-sage" style={{ width: `${(100 * a.done) / a.total}%` }} /></div><span className="w-12 text-right">{pct(a.done, a.total)}</span></div></td>
+        <table className="w-full text-sm [&_td]:pl-2 [&_td:first-child]:pl-0 [&_th]:pl-2 [&_th:first-child]:pl-0 [&_th]:align-bottom tabular-nums">
+          <thead className="text-left text-muted"><tr>{th("name", "Neighborhood")}{th("share", "Done", "text-right")}{th("left", "Nodes left", "text-right")}{th("miles", "Miles left", "text-right")}<th className="text-right font-normal">Walks left</th><th className="text-right font-normal">Stations left</th></tr></thead>
+          <tbody onMouseLeave={() => hover(null)}>{rows.map((a) => (
+            <tr key={a.id} onMouseEnter={() => hover(a.id)} className="border-t border-rule hover:bg-cream-dark">
+              <td className="py-1"><button onClick={() => { hover(null); pick(a.id); }} onFocus={() => hover(a.id)} onBlur={() => hover(null)} className="min-h-9 text-left underline decoration-rule underline-offset-4 hover:decoration-charcoal">{a.name}</button></td>
+              <td className="text-right">{pct(a.done, a.total)}</td>
               <td className="text-right">{n(a.total - a.done)}</td><td className="text-right">{n(a.milesLeft)}</td><td className="text-right">{a.walksLeft}</td><td className="text-right">{left.get(a.id) ?? 0}</td>
             </tr>
           ))}</tbody>
