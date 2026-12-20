@@ -97,6 +97,8 @@ Environment: `WALKS_ADMIN_PASSWORD` (12+ characters; the page stays locked witho
 
 **"Get most recent updates" button.** With the `STRAVA_*` variables it uses the Strava API. Without them, on a local copy with no Redis, it runs `npm run walks:pull`, which asks Strava through Claude's connection and adds new walks to the local file. The live site can't run Claude, so it needs the Strava API app.
 
+**Parking and stations.** A parking spot you set is snapped to the nearest street corner, and today's loop is built around it (`park` in `plan.ts`, `pin` in `solver.ts`). Fire stations count only when checked off by hand (Redis `walks:stations`, or `.data/walks-admin/stations.json` locally); walking past one doesn't count, so unvisited stations stay in the plans.
+
 Rebuild the graph from an Overpass `way["highway"]` extract with nodes (`out body;node(w);out skel;`), then rerun `plan-city.ts`: the plan refers to graph nodes by number.
 
 Divided roads mapped as two carriageways count twice; military land and reserve areas are excluded.

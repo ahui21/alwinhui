@@ -5,9 +5,9 @@ import { gunzipSync } from "node:zlib";
 import { decodePolyline, type LatLng } from "../geo";
 import { loadGraph, trackDistance, walkedNodes } from "../walkplan/graph";
 import type { Place } from "../walkplan/plan";
-import { readActivities, type Activity } from "./store";
+import { readActivities, readVisits, type Activity } from "./store";
 
-const STATION_SEEN = 75; // m from the track; stations sit back from the street
+const STATION_PASSED = 75; // m from the track; stations sit back from the street
 const json = (f: string) => JSON.parse(readFileSync(join(process.cwd(), "data", f), "utf8"));
 
 export type Places = { stations: (Place & { area: number })[]; landmarks: (Place & { area: number })[]; areas: Record<string, { hook: string; facts: { text: string; source_url: string }[] }> };
@@ -21,16 +21,16 @@ let memo: { key: string; value: Awaited<ReturnType<typeof compute>> } | undefine
 export async function progress() {
   const acts = await readActivities(), key = acts.map((a) => a.id).join();
   if (memo?.key !== key) memo = { key, value: await compute(acts) };
-  return memo!.value;
+  const visits = await readVisits(), stations = memo.value.stations.map((s) => ({ ...s, visited: visits[s.id] ?? null }));
+  return { ...memo.value, stations, seen: new Set(stations.filter((s) => s.visited).map((s) => s.id)) };
 }
 
 async function compute(acts: Activity[]) {
   const g = loadGraph(), p = loadPlaces(), camp = loadCampaign();
   const tracks: LatLng[][] = acts.map((a) => decodePolyline(a.polyline));
   const walked = walkedNodes(g, tracks), done = new Set(walked.keys());
-  const near = (at: LatLng) => tracks.findIndex((t) => trackDistance(at, t) <= STATION_SEEN);
-  const stations = p.stations.map((s) => { const i = near(s.at); return { ...s, visited: i < 0 ? null : acts[i].start_local.slice(0, 10) }; });
-  const seen = new Set(stations.filter((s) => s.visited).map((s) => s.id));
+  const near = (at: LatLng) => tracks.findIndex((t) => trackDistance(at, t) <= STATION_PASSED);
+  const stations = p.stations.map((s) => { const i = near(s.at); return { ...s, passed: i < 0 ? null : acts[i].start_local.slice(0, 10) }; });
   const areas = g.areas.map((a, i) => ({ id: i, name: a.name, rings: a.rings, total: 0, done: 0, milesLeft: 0, walksLeft: 0, landmarks: p.landmarks.filter((l) => l.area === i).length, hook: p.areas[a.name]?.hook ?? null }));
   const perWalk = acts.map(() => 0);
   g.area.forEach((a, n) => {
@@ -45,7 +45,7 @@ async function compute(acts: Activity[]) {
   }
   const walks = acts.filter((a) => a.sport === "Walk" || a.sport === "Hike"), time = walks.reduce((s, a) => s + a.moving_time, 0);
   return {
-    done, seen, stations, areas: areas.filter((a) => a.total),
+    done, stations, areas: areas.filter((a) => a.total),
     mph: time ? (walks.reduce((s, a) => s + a.distance, 0) / time) * 2.23694 : 3,
     activities: acts.map((a, i) => ({ id: a.id, name: a.name, sport: a.sport, date: a.start_local.slice(0, 10), miles: a.distance / 1609.344, newNodes: perWalk[i], polyline: a.polyline })).reverse(),
   };

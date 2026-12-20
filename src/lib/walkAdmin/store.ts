@@ -33,6 +33,20 @@ export async function addActivities(list: Activity[]) {
   }
 }
 
+// Fire stations checked off by hand: id -> date.
+const VISITS = "walks:stations", VISITS_FILE = ".data/walks-admin/stations.json";
+export async function readVisits(): Promise<Record<string, string>> {
+  if (redis) return (await redis.hgetall<Record<string, string>>(VISITS)) ?? {};
+  return existsSync(VISITS_FILE) ? JSON.parse(readFileSync(VISITS_FILE, "utf8")) : {};
+}
+export async function setVisit(id: string, date: string | null) {
+  if (redis) { await (date ? redis.hset(VISITS, { [id]: date }) : redis.hdel(VISITS, id)); return; }
+  if (process.env.VERCEL) throw new Error("No Redis store is connected.");
+  const all = await readVisits();
+  if (date) all[id] = date; else delete all[id];
+  writeFileSync(VISITS_FILE, JSON.stringify(all));
+}
+
 // Strava may hand out a new refresh token at any time; the newest one wins over the env variable.
 export const readRefreshToken = async () => (redis ? await redis.get<string>(TOKEN) : null) ?? process.env.STRAVA_REFRESH_TOKEN ?? null;
 export const saveRefreshToken = async (t: string) => { if (redis) await redis.set(TOKEN, t); };
