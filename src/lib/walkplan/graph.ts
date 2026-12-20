@@ -14,6 +14,7 @@ export type Graph = {
   names: string[];
   edges: { a: number; b: number; len: number; name: number; kind: number; via: string }[];
   adj: number[][]; // edge ids at each node
+  closed?: [area: number, street: string, nodes: number, lat: number, lng: number][]; // streets no public way leads to
 };
 
 let cached: Graph | undefined;
@@ -25,7 +26,7 @@ export function loadGraph(path = join(process.cwd(), "data/graph.json.gz")): Gra
     adj[a].push(i); adj[b].push(i);
     return { a, b, len, name, kind, via: via ?? "" };
   });
-  return (cached = { built: j.built, areas: j.areas, pos, area: j.area, names: j.names, edges, adj });
+  return (cached = { built: j.built, areas: j.areas, pos, area: j.area, names: j.names, edges, adj, closed: j.closed });
 }
 
 /** Shape of an edge walked from `from`, end points included. */

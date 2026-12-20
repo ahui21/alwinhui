@@ -1,21 +1,21 @@
 // Build (yearly, or when OSM changes) of the walking graph behind /walks/admin.
-// Usage: node scripts/walks/build-graph.ts <osm.json> <cpa.geojson> <schools.json>
-//   osm.json:     Overpass `way["highway"]` in the San Diego bbox with its nodes (query in README)
-//   schools.json: Overpass `way["amenity"="school"]` with `out geom`; paths on school grounds are dropped
-// Writes data/graph.json.gz, read by src/lib/walkplan/graph.ts.
+// Usage: node scripts/walks/build-graph.ts <cpa.geojson> <schools.json> <city.json> <osm.json>...
+//   osm.json:     Overpass ways with their nodes (queries in README); several files are merged
+//   schools.json: Overpass `way["amenity"="school"]` with `out geom`; unnamed paths on school grounds are dropped
+//   city.json:    Overpass relation of the city boundary with `out geom`
+// Writes data/graph.json.gz, read by src/lib/walkplan/graph.ts, and prints streets no public way leads to.
 //
-// "Street nodes" approximate what CityStrides counts: nodes of named public streets inside the city.
-// CityStrides publishes no list and disallows automated access, so this was matched by eye to one of its maps:
-// service roads, paths, freeways and roads tagged expressway=yes (e.g. Genesee Ave) don't count.
+// "Street nodes" are the ones CityStrides counts. `counts` below was worked out from OpenStreetMap tags and checked
+// on 2026-12-19 against its unwalked nodes: it finds 99.9% of them, with 0.2% extra (streets edited in OSM since).
 import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dist, encodePolyline, inRing, simplify, type LatLng } from "../../src/lib/geo.ts";
 import { areaOf, readAreas } from "./areas.ts";
 
-const [osmPath, cpaPath, schoolsPath] = process.argv.slice(2);
+const [cpaPath, schoolsPath, cityPath, ...osmPaths] = process.argv.slice(2);
 type Way = { type: "way"; id: number; nodes: number[]; tags: Record<string, string> };
 type Node = { type: "node"; id: number; lat: number; lon: number };
-const els: (Way | Node)[] = JSON.parse(readFileSync(osmPath, "utf8")).elements;
+const els: (Way | Node)[] = osmPaths.flatMap((p) => JSON.parse(readFileSync(p, "utf8")).elements);
 const areas = readAreas(cpaPath);
 const schools: LatLng[][] = JSON.parse(readFileSync(schoolsPath, "utf8")).elements
   .filter((e: { geometry?: unknown }) => e.geometry)
@@ -26,8 +26,22 @@ const onSchool = (p: LatLng) => schools.some((r, i) => {
   return p[0] >= b[0] && p[0] <= b[1] && p[1] >= b[2] && p[1] <= b[3] && inRing(p, r);
 });
 
+// the boundary comes as loose pieces; even-odd counting doesn't need them joined
+const border = (JSON.parse(readFileSync(cityPath, "utf8")).elements[0].members as { type: string; geometry: { lat: number; lon: number }[] }[])
+  .filter((m) => m.type === "way").flatMap((m) => m.geometry.slice(1).map((b, i) => [m.geometry[i], b]));
+const inCity = ([la, ln]: LatLng) => border.reduce((c, [a, b]) => (a.lat > la !== b.lat > la && ln < ((b.lon - a.lon) * (la - a.lat)) / (b.lat - a.lat) + a.lon ? !c : c), false);
+// the port, the airport and military land have no planning area: their streets go to the nearest one
+const nearestArea = (p: LatLng) => {
+  let best = Infinity, at = -1;
+  areas.forEach((a, i) => { for (const [o] of a.polys) for (const q of o) { const d = dist(p, q); if (d < best) { best = d; at = i; } } });
+  return at;
+};
+
+const ROAD = /^(residential|tertiary|secondary|primary|unclassified|living_street|pedestrian|track|service|trunk|road|(tertiary|secondary|primary)_link)$/;
+const counts = (t: Record<string, string>) => !!t.name && ROAD.test(t.highway) && !/^(private|no|customers|permit)$/.test(t.access ?? "") && !/^(no|customers)$/.test(t.foot ?? "")
+  && t.expressway !== "yes" && t.area !== "yes" && t.fee !== "yes" && !/^(driveway|parking_aisle|drive-through)$/.test(t.service ?? "");
 const STREET = new Set(["residential", "tertiary", "secondary", "primary", "unclassified", "living_street"]);
-const LINK = new Set(["footway", "path", "steps", "pedestrian", "track", "tertiary_link", "secondary_link", "primary_link"]);
+const LINK = new Set(["footway", "path", "steps", "pedestrian", "track", "cycleway", "bridleway", "service", "tertiary_link", "secondary_link", "primary_link"]);
 const CLOSED = /^(private|no|permit|military)$/;
 
 const pos = new Map<number, LatLng>();
@@ -39,11 +53,16 @@ const add = (a: number, b: number, e: Omit<Edge, "to">) => {
   (adj.get(a) ?? adj.set(a, []).get(a)!).push({ ...e, to: b });
   (adj.get(b) ?? adj.set(b, []).get(b)!).push({ ...e, to: a, via: [...e.via].reverse() });
 };
-const want = new Map<number, number>(); // street node -> area index
+const want = new Map<number, number>(), nameOf = new Map<number, string>(); // street node -> area index, street name
 for (const w of els) {
   if (w.type !== "way") continue;
-  const t = w.tags, h = t.highway, street = STREET.has(h);
-  if (!street && !LINK.has(h)) continue;
+  const t = w.tags, h = t.highway, street = STREET.has(h), counted = counts(t);
+  if (counted) for (const n of w.nodes) {
+    const p = pos.get(n);
+    if (!p || want.has(n) || !inCity(p)) continue;
+    const ar = areaOf(areas, p); want.set(n, ar < 0 ? nearestArea(p) : ar); nameOf.set(n, t.name);
+  }
+  if (!street && !counted && !LINK.has(h)) continue;
   if (CLOSED.test(t.access ?? "") || CLOSED.test(t.foot ?? "")) continue;
   if (/^(sidewalk|crossing|traffic_island)$/.test(t.footway ?? "")) continue; // the street itself carries the route
   const express = t.expressway === "yes";
@@ -51,14 +70,12 @@ for (const w of els) {
   const ns = w.nodes.filter((n) => pos.has(n));
   for (let i = 1; i < ns.length; i++) {
     const a = pos.get(ns[i - 1])!, b = pos.get(ns[i])!;
-    if (!street && onSchool([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) continue;
+    if (!street && !counted && onSchool([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])) continue;
     if (ns[i] !== ns[i - 1]) add(ns[i - 1], ns[i], { len: dist(a, b), name: t.name ?? "", kind: h, via: [] });
   }
-  if (street && t.name && !express)
-    for (const n of ns) if (!want.has(n)) { const ar = areaOf(areas, pos.get(n)!); if (ar >= 0) want.set(n, ar); }
 }
 
-// Streets cut off from the walking network (gated pockets) can't be routed; leave them out and report them.
+// Streets cut off from the walking network (gated pockets) still count, but lose their edges so no route uses them.
 const comp = new Map<number, number>(), size: number[] = [];
 for (const s of adj.keys()) {
   if (comp.has(s)) continue;
@@ -67,8 +84,9 @@ for (const s of adj.keys()) {
   size.push(k);
 }
 const main = size.indexOf(Math.max(...size));
-let cut = 0;
-for (const n of [...want.keys()]) if (comp.get(n) !== main && size[comp.get(n) ?? 0] < 30) { want.delete(n); cut++; }
+const cut = new Map<string, number[]>();
+for (const n of want.keys()) if (comp.get(n) !== main) { const k = `${areas[want.get(n)!].name}: ${nameOf.get(n)}`; (cut.get(k) ?? cut.set(k, []).get(k)!).push(n); }
+for (const n of new Set([...adj.keys(), ...want.keys()])) if (comp.get(n) !== main) { if (want.has(n)) adj.set(n, []); else adj.delete(n); }
 
 // Keep only what can matter: prune dead ends without street nodes, then merge pass-through nodes into edge shapes.
 const drop = (n: number) => { for (const e of adj.get(n)!) adj.set(e.to, adj.get(e.to)!.filter((x) => x.to !== n)); adj.delete(n); };
@@ -108,7 +126,9 @@ const out = {
   nodes: encodePolyline(ids.map((n) => pos.get(n)!)),
   area: ids.map((n) => want.get(n) ?? -1),
   edges,
+  closed: [...cut.values()].map((ns) => [want.get(ns[0])!, nameOf.get(ns[0])!, ns.length, ...pos.get(ns[ns.length >> 1])!]).sort((a, b) => Number(b[2]) - Number(a[2])),
 };
 const buf = gzipSync(JSON.stringify(out), { level: 9 });
 writeFileSync("data/graph.json.gz", buf);
-console.log(`${want.size} street nodes (${cut} more are cut off from the network), ${ids.length} graph nodes, ${edges.length} edges, ${(buf.length / 1e6).toFixed(1)} MB gz`);
+console.log(`${want.size} street nodes (${[...cut.values()].flat().length} of them cut off from the network), ${ids.length} graph nodes, ${edges.length} edges, ${(buf.length / 1e6).toFixed(1)} MB gz`);
+for (const [k, ns] of [...cut].sort((a, b) => b[1].length - a[1].length)) console.log(`cut off\t${ns.length}\t${k}\t${pos.get(ns[ns.length >> 1])!.join()}`);

@@ -10,7 +10,7 @@ const USUAL = 11 * MILE; // later walks are planned up to this long (8-12 miles 
 const STATION_SEEN = 75; // m
 const ON_ROUTE = 60; // m: a landmark this close can be seen from the route
 
-export type Place = { id: string; name: string; kind: "station" | "landmark"; at: LatLng; why: string; source?: string; area?: number };
+export type Place = { id: string; name: string; kind: "station" | "yard" | "landmark"; at: LatLng; why: string; source?: string; area?: number };
 export type Cue = { m: number; text: string };
 export type Loop = {
   miles: number; nodes: number; newMiles: number;
@@ -138,7 +138,8 @@ export type PlanInput = {
 const ON_FOOT_ONLY = new Set(["steps", "path", "footway", "track", "cycleway", "pedestrian", "bridleway", "corridor"]);
 
 export function planWalks({ graph: g, area, miles, done, places, seen, warm, seconds = 24, park }: PlanInput): Plan | null {
-  const all = g.area.flatMap((a, i) => (a === area ? [i] : [])), todo = all.filter((n) => !done.has(n));
+  const all = g.area.flatMap((a, i) => (a === area ? [i] : [])), left = all.filter((n) => !done.has(n));
+  const todo = left.filter((n) => g.adj[n].length); // the rest are behind gates: counted, never routed
   if (!todo.length) return null;
   const sub = clip(g, all, 1200);
 
@@ -150,13 +151,13 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
     if (car < 0) throw new PlanError(`That parking spot isn't near a street in or around ${g.areas[area].name}. Pick one closer.`);
   }
 
-  // unvisited fire stations in this area (not just near it) are stops like any other, so some loop always passes them
+  // unvisited fire stations and city work yards in this area (not just near it) are stops like any other, so some loop always passes them
   const hereabouts = places.filter((p) => !seen.has(p.id)).map((p) => {
     let near = -1, d = Infinity;
-    for (const n of sub.nodes) { const x = dist(g.pos[n], p.at); if (x < d) { d = x; near = n; } }
+    for (const n of sub.nodes) { const x = dist(g.pos[n], p.at); if (x < d && g.adj[n].length) { d = x; near = n; } }
     return { p, near, d };
   }).filter((x) => x.d < 250);
-  const stationStops = [...new Set(hereabouts.filter((x) => x.p.kind === "station" && (x.p.area ?? area) === area).map((x) => x.near))];
+  const stationStops = [...new Set(hereabouts.filter((x) => x.p.kind !== "landmark" && (x.p.area ?? area) === area).map((x) => x.near))];
 
   const shortest = (a: number, b: number) => { const t = sub.local.get(b)!; return sub.from(sub.local.get(a)!, t).d[t]; };
   const open = new Set(todo), old = (warm ?? []).map((l) => l.filter((s) => open.has(s))).filter((l) => l.length);
@@ -298,22 +299,22 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
       miles: pathLength(line) / MILE, nodes: nodes.size, newMiles: [...fresh].reduce((s, e) => s + g.edges[e].len, 0) / MILE,
       line, cues: directions(g, r), park: { at: g.pos[r.nodes[0]], corner: corner(g, r.nodes[0]) },
       places: hereabouts.map(({ p }) => ({ ...p, off: trackDistance(p.at, line), mile: mileAt(line, p.at) }))
-        .filter((p) => p.off <= (p.kind === "station" ? STATION_SEEN : ON_ROUTE) || (p.kind === "station" && r.nodes.includes(hereabouts.find((h) => h.p.id === p.id)!.near)))
+        .filter((p) => p.off <= (p.kind === "landmark" ? ON_ROUTE : STATION_SEEN) || (p.kind !== "landmark" && r.nodes.includes(hereabouts.find((h) => h.p.id === p.id)!.near)))
         .sort((a, b) => a.mile - b.mile),
     };
     return { loop, nodes };
   });
 
-  const todays = out[0].nodes, allTodo = new Set(todo), inArea = [...todays].filter((n) => allTodo.has(n)).length;
+  const todays = out[0].nodes, allTodo = new Set(left), inArea = [...todays].filter((n) => allTodo.has(n)).length;
   const on = new Set(out[0].loop.places.map((p) => p.id)), final = lines;
   return {
     area: g.areas[area].name, loops: out.map((o) => o.loop),
-    before: all.length - todo.length, after: all.length - todo.length + inArea, total: all.length,
+    before: all.length - left.length, after: all.length - left.length + inArea, total: all.length,
     milesLeft: out.slice(1).reduce((s, o) => s + o.loop.miles, 0),
     milesLeftWithout: withoutMiles,
     nearby: hereabouts.filter(({ p }) => !on.has(p.id)).map(({ p }) => ({ ...p, off: trackDistance(p.at, out[0].loop.line) })).filter((p) => p.off < 800).sort((a, b) => a.off - b.off).slice(0, 8),
     stops: loops.map((l) => l.map((s) => stops[s])),
-    unreachable: todo.filter((n) => !final.some((l) => l.length) || !claimed.has(n)).length,
+    unreachable: left.filter((n) => !final.some((l) => l.length) || !claimed.has(n)).length,
   };
 }
 
