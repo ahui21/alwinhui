@@ -1,6 +1,6 @@
 // Adds new San Diego walks to .data/walks-admin/activities.json through Claude's Strava connection,
 // so no Strava API app is needed. Claude only makes the call; this script saves Strava's raw answer.
-// Runs every morning from scripts/launchd/com.alwinhui.walks-pull.plist. By hand: npm run walks:pull
+// Run by the "Get most recent updates" button on the local /walks/admin, or by hand: npm run walks:pull
 import { spawnSync } from "node:child_process";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ const FILE = process.argv[2] ?? ".data/walks-admin/activities.json", TOOL = "mcp
 
 function pull() {
   const have = JSON.parse(readFileSync(FILE, "utf8")) as { id: string; start_local: string }[];
-  // a month of overlap catches late uploads and mornings the Mac was off
+  // a month of overlap catches late uploads (a walk synced from the watch days later)
   const latest = have.map((a) => a.start_local).sort().at(-1) ?? "2010-01-01T00:00:00";
   const from = new Date(Date.parse(`${latest.slice(0, 10)}T00:00:00Z`) - 30 * 86400_000).toISOString().slice(0, 19);
   const args = { bounding_box: { north: 33.12, south: 32.53, east: -116.9, west: -117.29 }, sport_types: ["Walk", "Hike", "Run", "TrailRun"], include_polyline: true, first: 100, start_date_min: from };
@@ -44,6 +44,5 @@ function pull() {
 
 try { pull(); } catch (e) {
   console.error(`${new Date().toLocaleString()}: FAILED ${(e as Error).message}`);
-  spawnSync("osascript", ["-e", 'display notification "This morning\'s Strava update failed. See ~/Library/Logs/walks-pull.log" with title "Walk map"']);
   process.exitCode = 1;
 }

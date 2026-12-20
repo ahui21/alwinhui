@@ -30,7 +30,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
   const [area, setArea] = useState<number | null>(null), [minutes, setMinutes] = useState(120);
   const [detail, setDetail] = useState<AreaDetail | null>(null), [plan, setPlan] = useState<PlanResult | null>(null);
   const [loop, setLoop] = useState(0), [mile, setMile] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState(""), [syncing, setSyncing] = useState(false);
   const [hover, setHover] = useState<number | null>(null), [hoverDetail, setHoverDetail] = useState<{ id: number; detail: AreaDetail } | null>(null);
   const result = useRef<HTMLDivElement>(null);
 
@@ -90,10 +90,11 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
   }
 
   async function sync() {
-    setNote("Checking Strava…");
+    setSyncing(true); setNote("Checking Strava, about 10 seconds…");
     const r = await fetch("/walks/admin/api/sync/", { method: "POST" }).catch(() => null), j = await r?.json().catch(() => null);
-    setNote(r?.ok ? (j.added ? `Added ${j.added} new.` : "Already up to date.") : j?.error ?? "Sync failed.");
-    if (r?.ok && j.added) { cache.current.clear(); setHoverDetail(null); setPlan(null); localStorage.removeItem(SAVED); router.refresh(); }
+    setSyncing(false);
+    setNote(r?.ok ? (j.added ? `Added ${j.added} new ${j.added === 1 ? "activity" : "activities"}.` : "Already up to date.") : j?.error ?? "Update failed. Try again.");
+    if (r?.ok && j.added) { cache.current.clear(); setHoverDetail(null); if (area !== null) load(area).then(setDetail).catch(() => setDetail(null)); setPlan(null); localStorage.removeItem(SAVED); router.refresh(); }
   }
 
   const sum = useMemo(() => data.areas.reduce((s, a) => ({ done: s.done + a.done, total: s.total + a.total, miles: s.miles + a.milesLeft, walks: s.walks + a.walksLeft, started: s.started + (a.done ? 1 : 0), finished: s.finished + (a.done === a.total ? 1 : 0) }), { done: 0, total: 0, miles: 0, walks: 0, started: 0, finished: 0 }), [data]);
@@ -109,7 +110,7 @@ export function Dashboard({ data, strava }: { data: Data; strava: boolean }) {
         </div>
         <div className="flex items-center gap-3 text-sm">
           <span role="status" className="text-muted">{note || (strava ? "" : "Strava isn't connected, so new walks won't appear yet.")}</span>
-          {strava && <button onClick={sync} className={`${btn} border border-rule bg-white`}>Get new walks</button>}
+          {strava && <button onClick={sync} disabled={syncing} className={`${btn} bg-charcoal text-white`}>{syncing ? "Updating…" : "Get most recent updates"}</button>}
           <form action="/walks/admin/api/logout/" method="post"><button className={`${btn} text-muted hover:text-charcoal`}>Sign out</button></form>
         </div>
       </div>

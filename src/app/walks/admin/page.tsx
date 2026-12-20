@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Dashboard } from "@/components/walks/admin/Dashboard";
 import { configured, isAdmin } from "@/lib/walkAdmin/auth";
 import { progress } from "@/lib/walkAdmin/progress";
-import { stravaReady } from "@/lib/walkAdmin/strava";
+import { canPull, stravaReady } from "@/lib/walkAdmin/strava";
 
 export const metadata: Metadata = { title: "Walk planner", robots: { index: false, follow: false }, alternates: { canonical: null } };
 export const dynamic = "force-dynamic";
@@ -28,5 +28,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
     );
   }
   const p = await progress();
-  return <Dashboard data={{ areas: p.areas, stations: p.stations, activities: p.activities, mph: p.mph }} strava={stravaReady()} />;
+  return <Dashboard data={{ areas: p.areas, stations: p.stations, activities: p.activities, mph: p.mph }} strava={stravaReady() || canPull()} />;
 }

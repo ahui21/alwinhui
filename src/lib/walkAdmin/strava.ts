@@ -1,8 +1,10 @@
 import "server-only";
 import { encodePolyline, simplify, type LatLng } from "../geo";
-import { addActivities, readActivities, readRefreshToken, saveRefreshToken, type Activity } from "./store";
+import { addActivities, readActivities, readRefreshToken, saveRefreshToken, hasRedis, type Activity } from "./store";
 
 export const stravaReady = () => Boolean(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET && process.env.STRAVA_REFRESH_TOKEN);
+/** The local copy can use Claude's Strava connection instead (scripts/walks/pull-claude.ts). It writes the local file, so not with Redis. */
+export const canPull = () => !process.env.VERCEL && !hasRedis;
 const ON_FOOT = new Set(["Walk", "Hike", "Run", "TrailRun"]);
 const inCity = (p?: number[]) => !!p?.length && p[0] > 32.5 && p[0] < 33.15 && p[1] > -117.35 && p[1] < -116.85;
 

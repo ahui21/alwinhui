@@ -13,6 +13,7 @@ const KEY = "walks:activities", TOKEN = "walks:strava-refresh", FILE = ".data/wa
 const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
 const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 const redis = url && token ? new Redis({ url, token }) : null;
+export const hasRedis = redis !== null;
 
 export async function readActivities(): Promise<Activity[]> {
   const list = redis

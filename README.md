@@ -93,9 +93,9 @@ npm run walks:check-plan     self-check; add a neighborhood and miles to test a 
 
 "Today's" loop is chosen for the least total walking, today and later, not just the most nodes today. Street nodes approximate CityStrides' count; CityStrides itself is never queried, because its robots.txt disallows it.
 
-Environment: `WALKS_ADMIN_PASSWORD` (12+ characters; the page stays locked without it), a Redis store (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), and for the "Get new walks" button `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN` (scope `activity:read_all`). Full tracks show where walks start, so they live only in Redis and in `.data/walks-admin/` locally, never in git. `node scripts/walks/upload-activities.ts` copies the local file to Redis.
+Environment: `WALKS_ADMIN_PASSWORD` (12+ characters; the page stays locked without it), a Redis store (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), and for the "Get most recent updates" button `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN` (scope `activity:read_all`). Full tracks show where walks start, so they live only in Redis and in `.data/walks-admin/` locally, never in git. `node scripts/walks/upload-activities.ts` copies the local file to Redis.
 
-**Morning update.** `npm run walks:pull` adds new walks to the local file through Claude's Strava connection; `scripts/launchd/com.alwinhui.walks-pull.plist` runs it daily at 6:07 (log: `~/Library/Logs/walks-pull.log`). It doesn't write to Redis.
+**"Get most recent updates" button.** With the `STRAVA_*` variables it uses the Strava API. Without them, on a local copy with no Redis, it runs `npm run walks:pull`, which asks Strava through Claude's connection and adds new walks to the local file. The live site can't run Claude, so it needs the Strava API app.
 
 Rebuild the graph from an Overpass `way["highway"]` extract with nodes (`out body;node(w);out skel;`), then rerun `plan-city.ts`: the plan refers to graph nodes by number.
 
