@@ -1,7 +1,7 @@
 // Plans walks in one planning area: today's loop, and every loop needed after it.
 import { dist, pathLength, type LatLng } from "../geo.ts";
 import { alongTrack, edgeLine, trackDistance, type Graph } from "./graph.ts";
-import { FAR, loopLength, outing, solveLoops, type Matrix, type Options } from "./solver.ts";
+import { FAR, loopLength, outing, shortfall, solveLoops, type Matrix, type Options } from "./solver.ts";
 
 export const MILE = 1609.344;
 const MERGE = 12; // m: one stop stands for street nodes this close together
@@ -85,6 +85,9 @@ function clip(g: Graph, seeds: number[], reach: number) {
   return { nodes, local, from };
 }
 
+/** A request that can't be planned, with a message for the person asking. */
+export class PlanError extends Error {}
+
 /** Stops that stand for the nodes: street ends and corners first, then (given `shortest`) only both ends of each stretch. */
 function pickStops(g: Graph, todo: number[], always: number[], shortest?: (a: number, b: number) => number): number[] {
   const deg = (n: number) => g.adj[n].length;
@@ -130,12 +133,22 @@ export type PlanInput = {
   places: Place[]; seen: Set<string>; // places already visited
   warm?: number[][]; // a good plan for the whole area made earlier (stops per loop), to start from
   seconds?: number;
+  park?: LatLng; // where the car is; today's loop starts and ends there
 };
+const ON_FOOT_ONLY = new Set(["steps", "path", "footway", "track", "cycleway", "pedestrian", "bridleway", "corridor"]);
 
-export function planWalks({ graph: g, area, miles, done, places, seen, warm, seconds = 24 }: PlanInput): Plan | null {
+export function planWalks({ graph: g, area, miles, done, places, seen, warm, seconds = 24, park }: PlanInput): Plan | null {
   const all = g.area.flatMap((a, i) => (a === area ? [i] : [])), todo = all.filter((n) => !done.has(n));
   if (!todo.length) return null;
   const sub = clip(g, all, 1200);
+
+  // the street corner nearest the car
+  let car = -1;
+  if (park) {
+    let d = 300;
+    for (const n of sub.nodes) { const x = dist(g.pos[n], park); if (x < d && g.adj[n].some((e) => !ON_FOOT_ONLY.has(kindOf(g, e)))) { d = x; car = n; } }
+    if (car < 0) throw new PlanError(`That parking spot isn't near a street in or around ${g.areas[area].name}. Pick one closer.`);
+  }
 
   // unvisited fire stations in this area (not just near it) are stops like any other, so some loop always passes them
   const hereabouts = places.filter((p) => !seen.has(p.id)).map((p) => {
@@ -208,7 +221,51 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
 
   let loops: number[][];
   if (process.env.PLAN_DEBUG) console.log({ nodes: todo.length, stops: stops.length, loops: base.length, miles: withoutMiles });
-  if (!short || base.length === 1 && loopLength(m, base[0]) <= today) {
+  if (car >= 0) {
+    // 2a. today's walk has to pass the car: grow it from there, or bend a good short loop to reach it
+    if (!known.has(car)) { known.add(car); stops.push(car); extend(); }
+    const pin = stops.indexOf(car), D = (a: number, b: number) => m.d[a * m.n + b];
+    const near = stops.map((_, i) => i).filter((i) => i !== pin && D(pin, i) < FAR).sort((a, b) => D(pin, a) - D(pin, b));
+    if (!near.length || 2 * D(pin, near[0]) > today) throw new PlanError("Everything left to walk is too far from that parking spot for this much time. Pick a closer spot or a longer walk.");
+    const slot = (l: number[], s: number) => { // cheapest place for s in l, and what it adds
+      let best = Infinity, at = 0;
+      l.forEach((a, j) => { const b = l[(j + 1) % l.length], x = D(a, s) + D(s, b) - D(a, b); if (x < best) { best = x; at = j + 1; } });
+      return { best, at };
+    };
+    // go out to a street, then keep adding whatever is closest to the route until the time is used
+    const pool = near.slice(0, 800), grow = (seed: number) => {
+      const l = [pin, seed], left = new Set(pool); left.delete(seed);
+      for (let len = 2 * D(pin, seed);;) {
+        let best = Infinity, at = 0, s = -1;
+        for (const x of left) { const q = slot(l, x); if (q.best < best) { best = q.best; at = q.at; s = x; } }
+        if (s < 0 || len + best > today) return l;
+        l.splice(at, 0, s); left.delete(s); len += best;
+      }
+    };
+    // seeds spread out from each other, so different directions get a try
+    const seeds: number[] = [];
+    for (const s of pool) if (seeds.length < 10 && 2 * D(pin, s) < 0.8 * today && seeds.every((x) => D(x, s) > today / 10)) seeds.push(s);
+    const grown = (seeds.length ? seeds : [near[0]]).map(grow);
+    const bent = solveLoops(m, { cap: today, iters: 1e9, ms: ms * 0.12 }).map((l) => {
+      const r = l.filter((s) => s !== pin); if (!r.length) return { r, add: Infinity };
+      const { best, at } = slot(r, pin); r.splice(at, 0, pin);
+      while (r.length > 1 && loopLength(m, r) > today) { // drop whatever saves the most
+        let save = -1, k = -1;
+        r.forEach((s, j) => { const a = r[(j - 1 + r.length) % r.length], b = r[(j + 1) % r.length], x = D(a, s) + D(s, b) - D(a, b); if (s !== pin && x > save) { save = x; k = j; } });
+        r.splice(k, 1);
+      }
+      return { r, add: best };
+    }).filter((x) => x.r.length > 1).sort((a, b) => a.add - b.add).slice(0, 3).map((x) => x.r);
+    const starts = [...grown, ...bent].sort((a, b) => b.length - a.length).slice(0, 5);
+    // aim for as many stops as the fullest of these reaches; a target in miles would reward wandering
+    const first = { cap: today, min: 0, stops: starts[0].length };
+    const tries = starts.map((l) => {
+      const inL = new Set(l), start = [l, ...base.map((b) => b.filter((s) => !inL.has(s))).filter((b) => b.length)];
+      const res = solveLoops(m, { cap: later, first, pin, start, iters: 1e9, ms: ms * 0.04 });
+      return { res, score: total(res) + shortfall(first, 0, res[0].length) - 0.01 * without * Math.min(1, appeal(res[0]) / 2) };
+    }).sort((a, b) => a.score - b.score);
+    loops = solveAll({ cap: later, first, pin, start: tries[0].res, ms: ms * 0.25 }, 3);
+  } else if (!short || base.length === 1 && loopLength(m, base[0]) <= today) {
     loops = [...base].sort((a, b) => appeal(b) - appeal(a));
     if (loops.length > 1) { // a nearly empty leftover loop is never today's recommendation
       const i = loops.findIndex((l) => loopLength(m, l) >= 0.75 * today);
@@ -231,8 +288,8 @@ export function planWalks({ graph: g, area, miles, done, places, seen, warm, sec
   const walks = loops.map(walkPath), lines = walks.map(lineOf);
   const todoAll = g.area.flatMap((a, i) => (a >= 0 && !done.has(i) ? [i] : [])), scanAll = alongTrack(g, todoAll, COVER);
   const claimed = new Set<number>(); // a node counts for the first loop that reaches it
-  const out = walks.map((w) => {
-    const r = rotate(g, w), line = lineOf(r), nodes = new Set<number>();
+  const out = walks.map((w, i) => {
+    const r = rotate(g, w, i ? -1 : car), line = lineOf(r), nodes = new Set<number>();
     scanAll(line, (n) => { if (!claimed.has(n)) nodes.add(n); });
     nodes.forEach((n) => claimed.add(n));
     const fresh = new Set<number>();
@@ -264,10 +321,10 @@ const nameOf = (g: Graph, e: number) => g.names[g.edges[e].name];
 const kindOf = (g: Graph, e: number) => g.names[g.edges[e].kind];
 const corner = (g: Graph, n: number) => [...new Set(g.adj[n].map((e) => nameOf(g, e)).filter(Boolean))].slice(0, 2).join(" & ");
 
-/** Start the loop at a residential corner: easy to park, easy to find. */
-function rotate(g: Graph, w: { nodes: number[]; edges: number[] }) {
-  let best = 0, score = -1;
-  for (let i = 0; i < w.edges.length; i++) {
+/** Start the loop at the car, or else at a residential corner: easy to park, easy to find. */
+function rotate(g: Graph, w: { nodes: number[]; edges: number[] }, car: number) {
+  let best = Math.max(0, w.nodes.indexOf(car)), score = -1;
+  if (car < 0) for (let i = 0; i < w.edges.length; i++) {
     const es = g.adj[w.nodes[i]], s = (es.every((e) => kindOf(g, e) === "residential") ? 2 : 0) + (new Set(es.map((e) => nameOf(g, e))).size > 1 ? 1 : 0);
     if (s > score) { score = s; best = i; }
   }

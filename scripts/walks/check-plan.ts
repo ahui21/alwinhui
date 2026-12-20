@@ -29,8 +29,8 @@ function town(): Graph {
   for (const [x, y] of [[0, 0], [7, 0], [0, 7], [7, 7]]) street(at[y][x], node(x + (x ? 0.8 : -0.8), y), "Stub Court");
   return { built: "", areas: [{ name: "Town", rings: [] }], pos, area: pos.map(() => 0), names, edges, adj };
 }
-function verify(g: Graph, area: number, miles: number, done: Set<number>, places: Place[], seconds: number, warm?: number[][]) {
-  const t0 = Date.now(), plan = planWalks({ graph: g, area, miles, done, seen: new Set(), places, seconds, warm });
+function verify(g: Graph, area: number, miles: number, done: Set<number>, places: Place[], seconds: number, warm?: number[][], park?: LatLng) {
+  const t0 = Date.now(), plan = planWalks({ graph: g, area, miles, done, seen: new Set(), places, seconds, warm, park });
   if (!plan) return null;
   const ends = g.area.flatMap((a, i) => (a === area && !done.has(i) ? [i] : [])), got = new Set<number>(), scan = alongTrack(g, ends, 15);
   for (const l of plan.loops) {
@@ -41,6 +41,7 @@ function verify(g: Graph, area: number, miles: number, done: Set<number>, places
   assert.equal(ends.length - got.size, plan.unreachable, "every node is on some loop or reported");
   assert.ok(plan.loops[0].miles <= miles * 1.03 + 0.1, `today's loop fits the time (${plan.loops[0].miles.toFixed(2)} of ${miles})`);
   for (const p of places.filter((x) => x.kind === "station" && (x as { area?: number }).area === (warm ? area : undefined))) assert.ok(plan.loops.some((l) => l.places.some((x) => x.id === p.id)), `${p.name} is on a loop`);
+  if (park) assert.ok(dist(plan.loops[0].line[0], park) < 300, "today's loop starts at the car");
   const sum = plan.loops.reduce((s, l) => s + l.miles, 0);
   console.log(`${plan.area}: today ${plan.loops[0].miles.toFixed(1)} of ${miles.toFixed(1)} mi, ${plan.loops[0].nodes} nodes; ${plan.loops.length} loops, ${sum.toFixed(1)} mi in all (${plan.milesLeftWithout.toFixed(1)} with long walks only), ${plan.unreachable} unreachable, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   return plan;
@@ -49,6 +50,13 @@ const g = town(), station: Place = { id: "fs-1", name: "Station 1", kind: "stati
 const toy = verify(g, 0, 2, new Set(), [station], 4)!;
 // 64 corners 100 m apart need at least 6.4 km, the four stubs add 160 m each
 assert.ok(toy.loops.reduce((s, l) => s + l.miles, 0) < (7.04 / 1.609344) * 1.12, "near the lower bound");
+// parked at a corner of town, then in the middle: same streets covered, little extra walking
+for (const at of [g.pos[7], g.pos[28]]) {
+  const p = verify(g, 0, 2, new Set(), [station], 4, undefined, at)!;
+  assert.ok(dist(p.loops[0].line[0], at) < 1, "starts exactly at the car");
+  assert.ok(p.loops.reduce((s, l) => s + l.miles, 0) < (7.04 / 1.609344) * 1.2);
+}
+assert.throws(() => planWalks({ graph: g, area: 0, miles: 2, done: new Set(), seen: new Set(), places: [], seconds: 1, park: [33, -117] }), /Pick one closer/);
 assert.equal(trackDistance(g.pos[0], [g.pos[0], g.pos[1]]), 0);
 assert.equal(walkedNodes(g, [[g.pos[0], g.pos[7]]]).size, 8, "a track along one street walks its 8 corners");
 
@@ -61,7 +69,7 @@ if (name) {
   const done = new Set(walkedNodes(real, acts.map((a) => decodePolyline(a.polyline))).keys()), [k, n] = shard.split("/").map(Number);
   real.areas.forEach((a, i) => {
     if (name === "all" ? i % n !== k : a.name !== name) return;
-    try { verify(real, i, Number(miles ?? 6), done, [...stations, ...landmarks], 24, campaign[a.name]?.stops); } catch (e) { console.log(`FAILED ${a.name}: ${(e as Error).message}`); process.exitCode = 1; }
+    try { verify(real, i, Number(miles ?? 6), done, [...stations, ...landmarks], 24, campaign[a.name]?.stops, process.env.PARK?.split(",").map(Number) as LatLng | undefined); } catch (e) { console.log(`FAILED ${a.name}: ${(e as Error).message}`); process.exitCode = 1; }
   });
 }
 console.log("ok");

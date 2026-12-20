@@ -24,14 +24,19 @@ export const loopLength = (m: Matrix, loop: number[]) =>
 /** What one more outing costs beyond its distance, in metres: a trip by car, and more so for a token walk. */
 export const outing = (len: number) => 1000 + 0.6 * Math.max(0, 6000 - len);
 
+/** What it costs when today's walk does less than it could. */
+export const shortfall = (f: NonNullable<Options["first"]>, len: number, stops: number) =>
+  f.stops ? 100 * Math.max(0, f.stops - stops) : 4 * Math.max(0, f.min - len);
+
 export type Options = {
   cap: number; // longest loop, metres
-  first?: { cap: number; min: number }; // loop 0 gets its own limits (today's walk)
+  first?: { cap: number; min: number; stops?: number }; // loop 0 gets its own limits (today's walk); aims for `stops` stops if given, else `min` metres
   iters: number;
   ms: number; // safety stop
   seed?: number;
   start?: number[][]; // loops to improve; stops not listed are inserted
   stops?: number[]; // subset to cover (default: all)
+  pin?: number; // a stop that never leaves loop 0 (where the car is); needs `first`, and `start` with it in loop 0
 };
 
 /** Nearest stops of each active stop, closest first. */
@@ -192,7 +197,7 @@ export function solveLoops(m: Matrix, o: Options): number[][] {
   const cost = () => {
     let c = 0;
     for (let r = 0; r < R; r++) if (cnt[r]) c += len[r] + (r === 0 && o.first ? 1000 : outing(len[r]));
-    if (o.first) c += 4 * Math.max(0, o.first.min - len[0]);
+    if (o.first) c += shortfall(o.first, len[0], cnt[0]);
     return c;
   };
 
@@ -220,7 +225,7 @@ export function solveLoops(m: Matrix, o: Options): number[][] {
       hit.add(r);
       const k = Math.min(cnt[r], 1 + Math.floor(rand() * 12));
       for (let back = Math.floor(rand() * k); back > 0; back--) s = prev[s];
-      for (let j = 0; j < k; j++) { const nx = next[s]; take(s); out.push(s); s = nx; }
+      for (let j = 0; j < k; j++) { const nx = next[s]; if (s !== o.pin) { take(s); out.push(s); } s = nx; }
     }
     // recreate, hardest-to-place first or at random
     if (rand() < 0.4) out.sort((a, b) => d[b * n + (near[b][0] ?? b)] - d[a * n + (near[a][0] ?? a)]);
