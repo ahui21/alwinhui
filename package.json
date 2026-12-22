@@ -10,7 +10,9 @@
     "start": "next start",
     "lint": "eslint",
     "walks:sync": "node scripts/walks/sync.ts",
+    "walks:pull": "node scripts/walks/pull-claude.ts",
     "walks:check": "node scripts/walks/check.ts",
+    "walks:check-plan": "node scripts/walks/check-plan.ts",
     "walks:hide": "node scripts/walks/hide.ts"
   },
   "dependencies": {

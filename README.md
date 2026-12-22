@@ -77,7 +77,42 @@ curl -o cpa.geojson https://seshat.datasd.org/gis_community_planning_districts/c
 node scripts/walks/build-streets.ts osm.json cpa.geojson && npm run walks:sync
 ```
 
-Divided roads mapped as two carriageways count twice; military land and reserve areas are excluded.
+### Walk planner (`/walks/admin`, private)
+
+Progress by street node, neighborhood by neighborhood, and a planner: pick a neighborhood and a time, get a loop back to the car with fire stations, city work yards and landmarks on the way.
+
+```
+data/graph.json.gz           walking graph and street nodes (scripts/walks/build-graph.ts)
+data/places.json             fire stations, landmarks, neighborhood stories, each with its source (build-places.ts)
+data/campaign.json.gz        the whole city split into loops of up to 11 miles (plan-city.ts, ~30 min)
+src/lib/walkplan/solver.ts   the optimizer: one tour, cut into loops, refined by ruin and recreate
+src/lib/walkplan/plan.ts     turns it into today's loop plus every loop needed after it
+src/lib/walkAdmin/           sign-in, private storage, Strava sync, progress
+npm run walks:check-plan     self-check; add a neighborhood and miles to test a real one: -- University 6
+```
+
+"Today's" loop is chosen for the least total walking, today and later, not just the most nodes today. Street nodes follow the rule CityStrides uses, worked out from OpenStreetMap tags (`counts` in `build-graph.ts`). Checked on 2026-12-19 against a one-time list collected with CityStrides' permission: 99.9% of its nodes are found, with 0.2% extra. The app never queries CityStrides.
+
+Environment: `WALKS_ADMIN_PASSWORD` (12+ characters; the page stays locked without it), a Redis store (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), and for the "Get most recent updates" button `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN` (scope `activity:read_all`). Full tracks show where walks start, so they live only in Redis and in `.data/walks-admin/` locally, never in git. `node scripts/walks/upload-activities.ts` copies the local file to Redis.
+
+**"Get most recent updates" button.** With the `STRAVA_*` variables it uses the Strava API. Without them, on a local copy with no Redis, it runs `npm run walks:pull`, which asks Strava through Claude's connection and adds new walks to the local file. The live site can't run Claude, so it needs the Strava API app.
+
+**Parking and stations.** A parking spot you set is snapped to the nearest street corner, and today's loop is built around it (`park` in `plan.ts`, `pin` in `solver.ts`). Fire stations and city work yards count only when checked off by hand (Redis `walks:stations`, or `.data/walks-admin/stations.json` locally); walking past one doesn't count, so unvisited stations stay in the plans.
+
+To rebuild the graph, get these from Overpass for the box `(32.53,-117.29,33.12,-116.90)`, then rerun `plan-city.ts`, because the plan refers to graph nodes by number:
+
+- `osm.json`: `way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|footway|path|steps|track|primary_link|secondary_link|tertiary_link)$"]`, with `out body;node(w);out skel;`
+- `osm-extra.json`: `way["highway"~"^(service|trunk|road|busway|construction|raceway)$"]["name"]` and `way["highway"~"^(cycleway|bridleway)$"]`, same output
+- `city.json`: `relation["boundary"="administrative"]["admin_level"="8"]["name"="San Diego"]`, with `out geom`
+- `schools.json`: `way["amenity"="school"]`, with `out geom`
+
+```
+node scripts/walks/build-graph.ts cpa.geojson schools.json city.json osm.json osm-extra.json
+```
+
+City work yards come from the city's [Municipal Facilities Inventory](https://www.sandiego.gov/sites/default/files/appendix-iia-municipal-facilities-inventory.pdf) and [building data](https://data.sandiego.gov/datasets/fci-city-buildings/). They were added to `data/places.json` by hand on 2026-12-20, under `stations` with `kind` `yard`.
+
+Divided roads mapped as two carriageways count twice. Streets on port, airport and military land belong to the nearest neighborhood. Streets with no public way in still count, but have no edges, so no route uses them; the page lists them.
 
 ## Legacy static site
 

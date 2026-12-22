@@ -42,11 +42,6 @@ body {
   scroll-margin-top: 5rem;
 }
 
-/* Walks map: quiet the OSM basemap toward the site's cream palette so walked streets carry the color */
-.walks-map .leaflet-tile-pane {
-  filter: grayscale(1) sepia(0.18) contrast(0.82) brightness(1.06);
-  opacity: 0.75;
-}
 .walks-map .leaflet-container,
 .walks-map {
   font-family: var(--font-inter), system-ui, sans-serif;
@@ -85,4 +80,38 @@ body {
       animation-range: entry 0% entry 30%;
     }
   }
+}
+.walks-tip-wide {
+  white-space: normal;
+  width: 240px;
+}
+
+/* Walks basemap tiles (cards and map): quiet OSM toward the cream palette so walked streets carry the color */
+.walks-tile,
+.walks-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.18) contrast(0.82) brightness(1.06);
+  opacity: 0.75;
+}
+.walks-range {
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-terracotta) var(--p), var(--color-cream-dark) var(--p));
+  cursor: pointer;
+}
+.walks-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid var(--color-terracotta);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.walks-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid var(--color-terracotta);
 }
