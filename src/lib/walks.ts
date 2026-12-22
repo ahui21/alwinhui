@@ -50,3 +50,32 @@ export function frame(focus: LatLng[][], w: number, h: number, pad: number, minS
 }
 
 export const decodeAll = (encoded: string[]) => encoded.map(decodePolyline);
+
+// Basemap for the cards and the interactive map.
+// ponytail: OSM's public tiles (light use, attributed), toned down in CSS; CARTO now needs a key. Switch to a keyed provider if traffic grows.
+export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+export const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+const merc = ([la, ln]: LatLng): [number, number] => {
+  const s = Math.sin((la * Math.PI) / 180);
+  return [(ln + 180) / 360 * 256, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256];
+};
+
+/** Static web-map layout for a w×h box: the tiles to draw and a projector for lines, both in box pixels. */
+export function staticMap(lines: LatLng[][], w: number, h: number, pad: number, maxZoom = 16) {
+  const pts = lines.flat().map(merc);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min((w - 2 * pad) / (x1 - x0 || 1e-9), (h - 2 * pad) / (y1 - y0 || 1e-9), 2 ** maxZoom);
+  const left = (x0 + x1) / 2 - w / 2 / scale, top = (y0 + y1) / 2 - h / 2 / scale; // world units at the box's corner
+  const z = Math.min(18, Math.ceil(Math.log2(scale))), n = 2 ** z, size = (256 * scale) / n; // tile size on screen
+  const tiles: { src: string; x: number; y: number; size: number }[] = [];
+  for (let tx = Math.floor((left * n) / 256); tx * size < (left * scale) + w; tx++)
+    for (let ty = Math.floor((top * n) / 256); ty * size < (top * scale) + h; ty++)
+      tiles.push({
+        src: TILE_URL.replace("{z}", `${z}`).replace("{x}", `${tx}`).replace("{y}", `${ty}`),
+        x: tx * size - left * scale, y: ty * size - top * scale, size,
+      });
+  const pt = (p: LatLng) => { const [x, y] = merc(p); return `${((x - left) * scale).toFixed(1)} ${((y - top) * scale).toFixed(1)}`; };
+  return { tiles, pt, path: (ls: LatLng[][]) => ls.map((l) => "M" + l.map(pt).join("L")).join("") };
+}
